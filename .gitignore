@@ -23,6 +23,7 @@ yarn-error.log
 
 # ASATECHUB — Local reference materials & documentation
 /_reference/
+/_references/
 
 # Historical mockup exports and ZIP archives
 /Asatech-*.zip
