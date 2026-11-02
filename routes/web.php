@@ -1,20 +1,63 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\OrderTrackingController;
 use App\Http\Controllers\Phase0Controller;
+use App\Http\Controllers\ReceiptController;
+use App\Http\Controllers\StorefrontController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
-| ASATECHUB Web Routes (Phase 0 Foundation)
+| ASATECHUB Public Storefront Routes (Phase 1)
 |--------------------------------------------------------------------------
 */
 
-// Phase 0 Foundation Dashboard
-Route::get('/', [Phase0Controller::class, 'index'])->name('foundation');
+// Customer Storefront Homepage
+Route::get('/', [StorefrontController::class, 'index'])->name('home');
 
-// Authentication routes
+// Product Catalog & Product Details
+Route::get('/shop', [StorefrontController::class, 'shop'])->name('shop');
+Route::get('/products/{slug}', [StorefrontController::class, 'show'])->name('products.show');
+
+// Checkout Workflows (Server-Authoritative)
+Route::get('/checkout', [CheckoutController::class, 'create'])->name('checkout');
+Route::post('/checkout', [CheckoutController::class, 'store'])
+    ->middleware('throttle:10,1')
+    ->name('checkout.store');
+
+// Order Tracking & Evidence Submission
+Route::get('/orders/track', [OrderTrackingController::class, 'lookup'])->name('orders.track');
+Route::get('/orders/{reference}', [OrderTrackingController::class, 'show'])->name('orders.show');
+Route::post('/orders/{reference}/evidence', [OrderTrackingController::class, 'submitEvidence'])
+    ->middleware('throttle:10,1')
+    ->name('orders.evidence');
+Route::post('/orders/{reference}/cancel', [OrderTrackingController::class, 'cancel'])
+    ->name('orders.cancel');
+
+// Paid-Only Receipt Route
+Route::get('/orders/{reference}/receipt', [ReceiptController::class, 'show'])->name('orders.receipt');
+
+/*
+|--------------------------------------------------------------------------
+| Internal Diagnostic Dashboard (Protected Dev/Testing Facility ONLY)
+| Strictly restricted to Owner staff in local/testing environments.
+| Never exposed publicly or in production.
+|--------------------------------------------------------------------------
+*/
+if (app()->environment('local', 'testing')) {
+    Route::middleware(['auth', 'role:owner'])->group(function () {
+        Route::get('/admin/foundation', [Phase0Controller::class, 'index'])->name('admin.foundation');
+    });
+}
+
+/*
+|--------------------------------------------------------------------------
+| Authentication Routes
+|--------------------------------------------------------------------------
+*/
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'create'])->name('login');
     Route::post('/login', [AuthController::class, 'store']);

@@ -60,7 +60,7 @@ class Phase1DataFoundationTest extends TestCase
         $product = Product::create([
             'category_id' => $laptopCategory->id,
             'name' => 'HP ProBook 440 G11',
-            'slug' => 'hp-probook-440-g11',
+            'slug' => 'hp-probook-440-g11-test',
             'brand' => 'HP',
             'model' => '440 G11',
             'condition' => 'brand_new',
@@ -79,7 +79,7 @@ class Phase1DataFoundationTest extends TestCase
 
         $this->assertDatabaseHas('products', [
             'id' => $product->id,
-            'slug' => 'hp-probook-440-g11',
+            'slug' => 'hp-probook-440-g11-test',
             'base_price_kobo' => 68500000,
         ]);
 

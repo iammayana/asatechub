@@ -18,10 +18,11 @@ class DatabaseSeeder extends Seeder
             DecisionSignOffSeeder::class,
         ]);
 
-        // Demo accounts only provisioned in local development and automated test environments
+        // Demo accounts & products only provisioned in local development and automated test environments
         if (app()->environment('local', 'testing')) {
             $this->call([
                 StaffAndUserSeeder::class,
+                ProductSeeder::class,
             ]);
         }
     }

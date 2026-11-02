@@ -1,0 +1,162 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers;
+
+use App\Models\Category;
+use App\Models\Inventory;
+use App\Models\LaunchSetting;
+use App\Models\Product;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class StorefrontController extends Controller
+{
+    /**
+     * Display the ASATECHUB Customer Storefront Homepage.
+     */
+    public function index(): Response
+    {
+        $categories = Category::where('is_active', true)
+            ->orderBy('display_order')
+            ->get(['id', 'name', 'slug', 'description']);
+
+        $featuredProducts = Product::where('is_published', true)
+            ->with(['inventory', 'category'])
+            ->orderBy('id', 'asc')
+            ->limit(8)
+            ->get()
+            ->map(fn(Product $p) => $this->formatProductCard($p));
+
+        return Inertia::render('Storefront/Home', [
+            'categories' => $categories,
+            'featuredProducts' => $featuredProducts,
+            'bankConfigured' => LaunchSetting::areBankDetailsConfigured(),
+        ]);
+    }
+
+    /**
+     * Display the Product Catalog / Shop.
+     */
+    public function shop(Request $request): Response
+    {
+        $selectedCategory = $request->query('category');
+        $searchQuery = trim((string) $request->query('search', ''));
+        $sort = $request->query('sort', 'featured');
+
+        $categories = Category::where('is_active', true)
+            ->orderBy('display_order')
+            ->get(['id', 'name', 'slug']);
+
+        $query = Product::where('is_published', true)
+            ->with(['inventory', 'category']);
+
+        if (!empty($selectedCategory)) {
+            $query->whereHas('category', function ($q) use ($selectedCategory) {
+                $q->where('slug', $selectedCategory);
+            });
+        }
+
+        if (!empty($searchQuery)) {
+            $query->where(function ($q) use ($searchQuery) {
+                $q->where('name', 'like', "%{$searchQuery}%")
+                    ->orWhere('brand', 'like', "%{$searchQuery}%")
+                    ->orWhere('spec_summary', 'like', "%{$searchQuery}%");
+            });
+        }
+
+        match ($sort) {
+            'price_low' => $query->orderBy('base_price_kobo', 'asc'),
+            'price_high' => $query->orderBy('base_price_kobo', 'desc'),
+            'newest' => $query->orderBy('id', 'desc'),
+            default => $query->orderBy('id', 'asc'),
+        };
+
+        $products = $query->paginate(12)->withQueryString()->through(
+            fn(Product $p) => $this->formatProductCard($p)
+        );
+
+        return Inertia::render('Storefront/Shop', [
+            'categories' => $categories,
+            'products' => $products,
+            'filters' => [
+                'category' => $selectedCategory,
+                'search' => $searchQuery,
+                'sort' => $sort,
+            ],
+            'bankConfigured' => LaunchSetting::areBankDetailsConfigured(),
+        ]);
+    }
+
+    /**
+     * Display Single Product Detail View.
+     */
+    public function show(string $slug): Response
+    {
+        $product = Product::where('slug', $slug)
+            ->where('is_published', true)
+            ->with(['inventory', 'category'])
+            ->firstOrFail();
+
+        $inv = $product->inventory;
+        $available = $inv ? max(0, $inv->on_hand - $inv->reserved) : 0;
+        $stockBadge = match (true) {
+            $available <= 0 => 'out_of_stock',
+            $available <= ($inv->low_stock_threshold ?? 3) => 'low_stock',
+            default => 'in_stock',
+        };
+
+        return Inertia::render('Storefront/ProductDetail', [
+            'product' => [
+                'id' => $product->id,
+                'name' => $product->name,
+                'slug' => $product->slug,
+                'brand' => $product->brand,
+                'category_name' => $product->category?->name,
+                'category_slug' => $product->category?->slug,
+                'spec_summary' => $product->spec_summary,
+                'specifications' => $product->specifications ?? [],
+                'base_price_kobo' => $product->base_price_kobo,
+                'price_naira' => number_format($product->base_price_kobo / 100, 2),
+                'compare_at_price_naira' => $product->compare_at_price_kobo ? number_format($product->compare_at_price_kobo / 100, 2) : null,
+                'stock_badge' => $stockBadge,
+                'is_available' => $available > 0,
+            ],
+            'bankConfigured' => LaunchSetting::areBankDetailsConfigured(),
+        ]);
+    }
+
+    /**
+     * Helper to format product data for customer presentation.
+     * Strictly conceals internal warehouse counts, margins, and reserved balances.
+     *
+     * @return array<string, mixed>
+     */
+    private function formatProductCard(Product $p): array
+    {
+        $inv = $p->inventory;
+        $available = $inv ? max(0, $inv->on_hand - $inv->reserved) : 0;
+        $stockBadge = match (true) {
+            $available <= 0 => 'out_of_stock',
+            $available <= ($inv->low_stock_threshold ?? 3) => 'low_stock',
+            default => 'in_stock',
+        };
+
+        return [
+            'id' => $p->id,
+            'name' => $p->name,
+            'slug' => $p->slug,
+            'brand' => $p->brand,
+            'category_name' => $p->category?->name,
+            'category_slug' => $p->category?->slug,
+            'spec_summary' => $p->spec_summary,
+            'base_price_kobo' => $p->base_price_kobo,
+            'price_naira' => number_format($p->base_price_kobo / 100, 2),
+            'compare_at_price_naira' => $p->compare_at_price_kobo ? number_format($p->compare_at_price_kobo / 100, 2) : null,
+            'stock_badge' => $stockBadge,
+            'is_available' => $available > 0,
+        ];
+    }
+}
