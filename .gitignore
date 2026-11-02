@@ -1,0 +1,45 @@
+# Laravel default exclusions
+/node_modules/
+/public/build/
+/public/hot
+/public/storage
+/storage/*.key
+/storage/inertia-devtools/
+/vendor/
+.phpunit.result.cache
+Homestead.json
+Homestead.yaml
+auth.json
+npm-debug.log
+yarn-error.log
+.fleet
+.idea
+.vscode
+
+# Local environment secrets
+/.env
+/.env.*
+!/.env.example
+
+# ASATECHUB — Local reference materials & documentation
+/_reference/
+
+# Historical mockup exports and ZIP archives
+/Asatech-*.zip
+/Asatech-20261102T002611Z-1-001/
+
+# Root-level source handoffs
+/CHATGPT-HANDOFF.md
+/ASATECHUB-v1-Development-Handoff-Playbook.md
+/Asatech-Hub-Project-Documentation-Overview.txt
+
+# Root-level specification documents
+/*-SPEC.md
+/MASTER-INDEX.md
+/ANTIGRAVITY-HANDOFF.md
+
+# Root-level HTML prototypes
+/*.html
+
+# Local engineering reports
+/_local-reports/

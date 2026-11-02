@@ -1,0 +1,88 @@
+/**
+ * ASATECHUB Design System - Assets & Brand Media
+ * Governing Spec: AGENTS.md §11.4
+ * Official Brand Wordmark, Media Containers, and Visual Assets.
+ */
+
+/* Official Brand Wordmark Treatment */
+.brand-wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-family-base);
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: -0.02em;
+  text-decoration: none;
+  color: var(--text-on-dark);
+  user-select: none;
+}
+
+.brand-wordmark-light {
+  color: var(--color-navy);
+}
+
+.brand-wordmark .brand-accent {
+  color: var(--color-cyan);
+}
+
+.brand-tagline {
+  font-size: var(--font-size-xs);
+  color: var(--color-cyan);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.brand-positioning {
+  font-size: var(--font-size-sm);
+  color: var(--text-secondary);
+}
+
+/* Sample / Mockup Watermark / Badge */
+.sample-watermark {
+  display: inline-block;
+  padding: var(--space-1) var(--space-2);
+  background-color: var(--status-warning-bg);
+  border: 1px solid var(--status-warning-border);
+  color: var(--status-warning-text);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  border-radius: var(--radius-sm);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+/* Media Containers */
+.media-container {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface-alt);
+}
+
+.media-aspect-16-9 {
+  aspect-ratio: 16 / 9;
+}
+
+.media-aspect-4-3 {
+  aspect-ratio: 4 / 3;
+}
+
+.media-aspect-1-1 {
+  aspect-ratio: 1 / 1;
+}
+
+.media-cover {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.media-contain {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}

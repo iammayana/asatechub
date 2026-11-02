@@ -1,0 +1,19 @@
+/**
+ * ASATECHUB Design System - Storefront Page Styles
+ * Governing Spec: AGENTS.md §11.2 (Phase 1 Reserved)
+ */
+
+.storefront-hero {
+  background-color: var(--color-navy);
+  color: var(--text-on-dark);
+  padding-block: var(--space-12);
+  margin-bottom: var(--space-8);
+  border-radius: var(--radius-lg);
+}
+
+.category-pill-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-6);
+}

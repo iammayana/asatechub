@@ -1,0 +1,11 @@
+/**
+ * ASATECHUB Design System - Services Page Styles
+ * Governing Spec: AGENTS.md §11.2 (Phase 3 Reserved)
+ */
+
+.service-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  position: relative;
+}

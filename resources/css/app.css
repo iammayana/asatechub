@@ -1,0 +1,52 @@
+/**
+ * ASATECHUB Application Stylesheet Entry Point
+ * Governing Spec: AGENTS.md §11.1 & §11.2
+ *
+ * Strict Cascade Order:
+ * 1. Tokens (raw invariant values)
+ * 2. Variables (semantic aliases)
+ * 3. Assets (wordmarks, branding media)
+ * 4. Base (reset & element defaults)
+ * 5. Typography (scales & elements)
+ * 6. Layout (containers & responsive grid)
+ * 7. Components (reusable UI units)
+ * 8. Pages (screen-specific styles)
+ * 9. Utilities (restrained helper classes)
+ */
+
+/* 1. Tokens */
+@import "./tokens.css";
+
+/* 2. Variables */
+@import "./variables.css";
+
+/* 3. Assets */
+@import "./assets.css";
+
+/* 4. Base */
+@import "./base.css";
+
+/* 5. Typography */
+@import "./typography.css";
+
+/* 6. Layout */
+@import "./layout.css";
+
+/* 7. Components */
+@import "./components/buttons.css";
+@import "./components/forms.css";
+@import "./components/cards.css";
+@import "./components/navigation.css";
+@import "./components/tables.css";
+@import "./components/modals.css";
+@import "./components/notifications.css";
+
+/* 8. Pages */
+@import "./pages/storefront.css";
+@import "./pages/checkout.css";
+@import "./pages/account.css";
+@import "./pages/services.css";
+@import "./pages/admin.css";
+
+/* 9. Utilities */
+@import "./utilities.css";

@@ -1,0 +1,74 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class LaunchSetting extends Model
+{
+    use HasFactory;
+
+    public const STATUS_MISSING = 'missing';
+    public const STATUS_CONFIGURED = 'configured';
+    public const STATUS_VERIFIED = 'verified';
+
+    public const GROUP_BUSINESS = 'business';
+    public const GROUP_BANK = 'bank';
+    public const GROUP_DELIVERY = 'delivery';
+    public const GROUP_POLICY = 'policy';
+    public const GROUP_QUOTES_STOCK = 'quotes_stock';
+    public const GROUP_BRANDING = 'branding';
+    public const GROUP_CONTENT = 'content';
+
+    protected $fillable = [
+        'key',
+        'group',
+        'label',
+        'value',
+        'is_secret',
+        'is_required_for_launch',
+        'status',
+        'help_text',
+        'updated_by',
+    ];
+
+    protected $casts = [
+        'is_secret' => 'boolean',
+        'is_required_for_launch' => 'boolean',
+    ];
+
+    public function updatedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'updated_by');
+    }
+
+    /**
+     * Get value safely, masking secrets (e.g., bank accounts) unless explicit unmasking is permitted.
+     */
+    public function getSafeValue(bool $allowUnmask = false): ?string
+    {
+        if ($this->value === null || $this->value === '') {
+            return null;
+        }
+
+        if ($this->is_secret && !$allowUnmask) {
+            $len = strlen($this->value);
+            if ($len >= 4) {
+                return '••••' . substr($this->value, -4);
+            }
+            return '••••';
+        }
+
+        return $this->value;
+    }
+
+    /**
+     * Check if this setting is considered missing.
+     */
+    public function isMissing(): bool
+    {
+        return $this->status === self::STATUS_MISSING || empty(trim((string)$this->value));
+    }
+}

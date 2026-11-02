@@ -1,0 +1,17 @@
+/**
+ * ASATECHUB Design System - Checkout Page Styles
+ * Governing Spec: AGENTS.md §11.2 (Phase 1 Reserved)
+ */
+
+.checkout-steps {
+  display: flex;
+  margin-bottom: var(--space-6);
+  border-bottom: 1px solid var(--border-default);
+}
+
+.bank-instruction-card {
+  border: 2px solid var(--color-blue);
+  background-color: var(--status-info-bg);
+  padding: var(--space-5);
+  border-radius: var(--radius-md);
+}

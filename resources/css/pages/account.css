@@ -1,0 +1,15 @@
+/**
+ * ASATECHUB Design System - Account Page Styles
+ * Governing Spec: AGENTS.md §11.2 (Phase 5 Reserved)
+ */
+
+.account-grid {
+  display: grid;
+  gap: var(--space-6);
+}
+
+@media (min-width: 768px) {
+  .account-grid {
+    grid-template-columns: 240px 1fr;
+  }
+}

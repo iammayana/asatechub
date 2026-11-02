@@ -1,0 +1,64 @@
+/**
+ * ASATECHUB Design System - Semantic Variables
+ * Governing Spec: AGENTS.md §11.1 & §11.3
+ * Maps primitive tokens to semantic UI roles.
+ */
+
+:root {
+  /* Surface Roles */
+  --surface-page: var(--color-surface-alt);
+  --surface-card: var(--color-surface);
+  --surface-panel: var(--color-surface);
+  --surface-header: var(--color-navy);
+  --surface-footer: var(--color-navy);
+  --surface-muted: var(--color-surface-alt);
+
+  /* Typography Semantic Roles */
+  --text-primary: var(--color-ink);
+  --text-secondary: var(--color-muted);
+  --text-muted: var(--color-muted);
+  --text-on-dark: var(--color-surface);
+  --text-brand: var(--color-blue);
+  --text-accent: var(--color-cyan);
+
+  /* Interactive Elements */
+  --interactive-primary: var(--color-blue);
+  --interactive-primary-hover: #062b82;
+  --interactive-primary-active: #052163;
+  --interactive-primary-text: var(--color-surface);
+
+  --interactive-secondary: var(--color-surface);
+  --interactive-secondary-border: var(--color-border);
+  --interactive-secondary-text: var(--color-ink);
+  --interactive-secondary-hover: var(--color-surface-alt);
+
+  --interactive-danger: var(--color-danger);
+  --interactive-danger-hover: #991b1b;
+  --interactive-danger-text: var(--color-surface);
+
+  --focus-ring-color: var(--color-cyan);
+  --focus-ring: 2px solid var(--focus-ring-color);
+  --focus-ring-offset: 2px;
+
+  /* Boundaries & Dividers */
+  --border-default: var(--color-border);
+  --border-subtle: #F1F5F9;
+  --border-dark: var(--color-navy);
+
+  /* Status & Feedback Backgrounds (Light tints) */
+  --status-success-bg: #DCFCE7;
+  --status-success-text: var(--color-success);
+  --status-success-border: #86EFAC;
+
+  --status-warning-bg: #FEF3C7;
+  --status-warning-text: var(--color-warning);
+  --status-warning-border: #FCD34D;
+
+  --status-danger-bg: #FEE2E2;
+  --status-danger-text: var(--color-danger);
+  --status-danger-border: #FCA5A5;
+
+  --status-info-bg: #E0F2FE;
+  --status-info-text: var(--color-blue);
+  --status-info-border: #7DD3FC;
+}
