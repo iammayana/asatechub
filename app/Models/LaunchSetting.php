@@ -71,4 +71,60 @@ class LaunchSetting extends Model
     {
         return $this->status === self::STATUS_MISSING || empty(trim((string)$this->value));
     }
+
+    /**
+     * Get a setting value by key, supporting both dot-notation and underscore formats.
+     */
+    public static function get(string $key, ?string $default = null): ?string
+    {
+        $setting = static::where('key', $key)->first();
+        if ($setting && $setting->value !== null && $setting->value !== '') {
+            return $setting->value;
+        }
+
+        // Support dot vs underscore aliases (e.g. bank.name vs bank_name)
+        $altKey = str_contains($key, '.') ? str_replace('.', '_', $key) : str_replace('_', '.', $key);
+        $altSetting = static::where('key', $altKey)->first();
+        if ($altSetting && $altSetting->value !== null && $altSetting->value !== '') {
+            return $altSetting->value;
+        }
+
+        return $default;
+    }
+
+    /**
+     * Set a launch setting value safely, creating with default label/group if missing.
+     */
+    public static function set(string $key, ?string $value, ?string $group = null, ?string $label = null): void
+    {
+        $setting = static::where('key', $key)->first();
+        if ($setting) {
+            $setting->value = $value;
+            $setting->status = empty(trim((string)$value)) ? self::STATUS_MISSING : self::STATUS_CONFIGURED;
+            $setting->save();
+            return;
+        }
+
+        static::create([
+            'key' => $key,
+            'group' => $group ?? self::GROUP_BUSINESS,
+            'label' => $label ?? ucwords(str_replace(['.', '_'], ' ', $key)),
+            'value' => $value,
+            'status' => empty(trim((string)$value)) ? self::STATUS_MISSING : self::STATUS_CONFIGURED,
+        ]);
+    }
+
+    /**
+     * Check if bank details are configured for checkout.
+     */
+    public static function areBankDetailsConfigured(): bool
+    {
+        $bankName = static::get('bank.name') ?? static::get('bank_name');
+        $accountName = static::get('bank.account_name') ?? static::get('account_name');
+        $accountNumber = static::get('bank.account_number') ?? static::get('account_number');
+
+        return !empty(trim((string)$bankName)) &&
+               !empty(trim((string)$accountName)) &&
+               !empty(trim((string)$accountNumber));
+    }
 }

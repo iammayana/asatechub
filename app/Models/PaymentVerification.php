@@ -70,15 +70,15 @@ class PaymentVerification extends Model
      */
     public static function buildApprovedCreditIdentifier(string $receivingBank, string $receivingAccount, string $bankTransactionId): string
     {
-        $bank = trim($receivingBank);
-        $account = trim($receivingAccount);
-        $txId = trim($bankTransactionId);
+        $bank = strtolower(trim(preg_replace('/\s+/', ' ', $receivingBank)));
+        $account = preg_replace('/[^0-9]/', '', $receivingAccount);
+        $txId = strtoupper(trim(preg_replace('/\s+/', '', $bankTransactionId)));
 
         if (empty($bank) || empty($account) || empty($txId)) {
             throw new \InvalidArgumentException('Approved credit identifier requires non-empty receiving bank, account number, and bank transaction ID.');
         }
 
-        return sprintf('%s:%s:%s', strtolower($bank), $account, $txId);
+        return sprintf('%s:%s:%s', $bank, $account, $txId);
     }
 
     public function order(): BelongsTo
