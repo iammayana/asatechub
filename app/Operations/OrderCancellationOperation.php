@@ -118,12 +118,14 @@ final class OrderCancellationOperation
                                 $delta = min($beforeReserved, $item->quantity);
                                 $afterReserved = $beforeReserved - $delta;
 
+                                $inv->movement_version += 1;
                                 $inv->reserved = $afterReserved;
                                 $inv->save();
 
                                 InventoryMovement::create([
                                     'product_id' => $item->product_id,
                                     'movement_type' => 'reservation',
+                                    'inventory_version' => $inv->movement_version,
                                     'delta_on_hand' => 0,
                                     'delta_reserved' => -$delta,
                                     'before_on_hand' => $inv->on_hand,

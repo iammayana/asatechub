@@ -194,12 +194,14 @@ class CheckoutService
                 $qty = $item['quantity'];
 
                 $beforeReserved = $inv->reserved;
+                $inv->movement_version += 1;
                 $inv->reserved += $qty;
                 $inv->save();
 
                 InventoryMovement::create([
                     'product_id' => $productId,
                     'movement_type' => 'reservation',
+                    'inventory_version' => $inv->movement_version,
                     'delta_on_hand' => 0,
                     'delta_reserved' => $qty,
                     'before_on_hand' => $inv->on_hand,

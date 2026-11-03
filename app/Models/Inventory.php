@@ -18,6 +18,7 @@ class Inventory extends Model
         'on_hand',
         'reserved',
         'low_stock_threshold',
+        'movement_version',
     ];
 
     protected $casts = [
@@ -25,6 +26,7 @@ class Inventory extends Model
         'on_hand' => 'integer',
         'reserved' => 'integer',
         'low_stock_threshold' => 'integer',
+        'movement_version' => 'integer',
     ];
 
     protected static function booted(): void
@@ -56,6 +58,17 @@ class Inventory extends Model
     public function getAvailableAttribute(): int
     {
         return $this->on_hand - $this->reserved;
+    }
+
+    /**
+     * Atomically increments movement_version and returns the new version integer.
+     */
+    public function advanceVersion(): int
+    {
+        $this->movement_version += 1;
+        $this->save();
+
+        return (int) $this->movement_version;
     }
 
     /**

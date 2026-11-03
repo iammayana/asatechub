@@ -204,6 +204,7 @@ class ProductSeeder extends Seeder
                     'on_hand' => $data['stock'],
                     'reserved' => 0,
                     'low_stock_threshold' => 3,
+                    'movement_version' => 1,
                 ]
             );
 
@@ -211,6 +212,7 @@ class ProductSeeder extends Seeder
                 InventoryMovement::create([
                     'product_id' => $product->id,
                     'movement_type' => 'physical',
+                    'inventory_version' => 1,
                     'delta_on_hand' => $data['stock'],
                     'delta_reserved' => 0,
                     'before_on_hand' => 0,

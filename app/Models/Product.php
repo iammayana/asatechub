@@ -20,16 +20,24 @@ class Product extends Model
         'category_id',
         'name',
         'slug',
+        'sku',
         'brand',
         'model',
         'condition',
         'spec_summary',
         'specifications',
+        'short_description',
+        'full_description',
+        'warranty_note',
+        'delivery_note',
+        'bin_location',
         'base_price_kobo',
         'compare_at_price_kobo',
         'cost_price_kobo',
         'is_published',
         'is_featured',
+        'is_draft',
+        'is_archived',
     ];
 
     /**
@@ -49,6 +57,8 @@ class Product extends Model
         'cost_price_kobo' => 'integer',
         'is_published' => 'boolean',
         'is_featured' => 'boolean',
+        'is_draft' => 'boolean',
+        'is_archived' => 'boolean',
     ];
 
     protected static function booted(): void
@@ -60,6 +70,14 @@ class Product extends Model
 
             if ($product->orderItems()->exists()) {
                 throw new LogicException("Cannot delete product '{$product->name}' (ID: {$product->id}) because historical order items exist.");
+            }
+
+            if ($product->stockCountItems()->exists()) {
+                throw new LogicException("Cannot delete product '{$product->name}' (ID: {$product->id}) because historical stock count audit records exist.");
+            }
+
+            if ($product->stockIns()->exists()) {
+                throw new LogicException("Cannot delete product '{$product->name}' (ID: {$product->id}) because historical stock-in delivery records exist.");
             }
         });
     }
@@ -118,9 +136,41 @@ class Product extends Model
         return $this->inventory ? $this->inventory->available : 0;
     }
 
+    public function stockCountItems(): HasMany
+    {
+        return $this->hasMany(StockCountItem::class);
+    }
+
+    public function stockIns(): HasMany
+    {
+        return $this->hasMany(StockIn::class);
+    }
+
+    public function stockAlerts(): \Illuminate\Database\Eloquent\Relations\MorphMany
+    {
+        return $this->morphMany(StockAlert::class, 'alertable');
+    }
+
     public function scopePublished($query)
     {
         return $query->where('is_published', true);
+    }
+
+    public function scopeDraft($query)
+    {
+        return $query->where('is_draft', true);
+    }
+
+    public function scopeArchived($query)
+    {
+        return $query->where('is_archived', true);
+    }
+
+    public function scopeAvailableForShop($query)
+    {
+        return $query->where('is_published', true)
+            ->where('is_archived', false)
+            ->where('is_draft', false);
     }
 
     public function scopeFeatured($query)

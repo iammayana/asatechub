@@ -165,6 +165,7 @@ class Phase1DataFoundationTest extends TestCase
         $movement = InventoryMovement::create([
             'product_id' => $product->id,
             'movement_type' => 'physical',
+            'inventory_version' => 1,
             'delta_on_hand' => 10,
             'delta_reserved' => 0,
             'before_on_hand' => 0,
@@ -212,6 +213,7 @@ class Phase1DataFoundationTest extends TestCase
         InventoryMovement::create([
             'product_id' => $product->id,
             'movement_type' => 'physical',
+            'inventory_version' => 1,
             'delta_on_hand' => 5,
             'delta_reserved' => 0,
             'before_on_hand' => 0,

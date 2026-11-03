@@ -19,6 +19,7 @@ class InventoryMovement extends Model
     protected $fillable = [
         'product_id',
         'movement_type',
+        'inventory_version',
         'delta_on_hand',
         'delta_reserved',
         'before_on_hand',
@@ -34,6 +35,7 @@ class InventoryMovement extends Model
 
     protected $casts = [
         'product_id' => 'integer',
+        'inventory_version' => 'integer',
         'delta_on_hand' => 'integer',
         'delta_reserved' => 'integer',
         'before_on_hand' => 'integer',
@@ -46,6 +48,16 @@ class InventoryMovement extends Model
 
     protected static function booted(): void
     {
+        static::creating(function (InventoryMovement $movement) {
+            // Strict transaction boundary enforcement:
+            // Do NOT permit silent auto-allocation outside the locked inventory transaction.
+            if (empty($movement->inventory_version) || (int) $movement->inventory_version <= 0) {
+                throw new LogicException(
+                    "InventoryMovement requires an explicit positive inventory_version allocated within the locked inventory transaction."
+                );
+            }
+        });
+
         // Immutable append-only audit ledger
         static::updating(function () {
             throw new LogicException('Inventory movements are immutable and cannot be updated.');

@@ -84,12 +84,14 @@ final class OrderExpiryOperation
                     $beforeReserved = $inv->reserved;
                     $releaseQty = $item->quantity;
 
+                    $inv->movement_version += 1;
                     $inv->reserved -= $releaseQty;
                     $inv->save();
 
                     InventoryMovement::create([
                         'product_id' => $item->product_id,
                         'movement_type' => 'reservation',
+                        'inventory_version' => $inv->movement_version,
                         'delta_on_hand' => 0,
                         'delta_reserved' => -$releaseQty,
                         'before_on_hand' => $inv->on_hand,
