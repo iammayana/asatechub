@@ -155,6 +155,11 @@ class Order extends Model
         return $this->hasMany(PaymentVerification::class)->orderBy('verified_at', 'desc');
     }
 
+    public function notifications(): HasMany
+    {
+        return $this->hasMany(OrderNotification::class)->orderBy('created_at', 'desc');
+    }
+
     public function getSubtotalMoneyAttribute(): Money
     {
         return Money::fromKobo($this->subtotal_kobo);

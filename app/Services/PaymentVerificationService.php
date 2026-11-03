@@ -163,6 +163,9 @@ class PaymentVerificationService
                 userId: $staff->id
             );
 
+            // Record outbox notification and dispatch via afterCommit
+            app(OrderNotificationService::class)->notifyPaymentVerified($order);
+
             return $order;
         }, attempts: 3);
     }
@@ -263,6 +266,9 @@ class PaymentVerificationService
                 ],
                 userId: $staff->id
             );
+
+            // Record outbox notification and dispatch via afterCommit
+            app(OrderNotificationService::class)->notifyEvidenceRejected($order, $reason);
 
             return $order;
         }, attempts: 3);

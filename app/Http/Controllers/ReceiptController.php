@@ -66,9 +66,14 @@ class ReceiptController extends Controller
         if (auth()->check()) {
             $user = auth()->user();
 
-            // Staff (Owner, Sales, Technician) can view receipts
-            if ($user?->isStaff()) {
+            // Authorized staff for customer product sales orders & receipts: Owner and Sales only.
+            // Technicians see assigned service jobs only (AGENTS.md §4).
+            if ($user?->isOwner() || $user?->isSales()) {
                 return;
+            }
+
+            if ($user?->isTechnician()) {
+                abort(403, 'Technicians are not authorized to view customer sales receipts.');
             }
 
             // Order belongs to an authenticated user: strictly enforce owner match
@@ -79,6 +84,11 @@ class ReceiptController extends Controller
                 // Cross-customer access forbidden
                 abort(403, 'Unauthorized receipt access. You do not own this order.');
             }
+        }
+
+        // Cryptographic HMAC signed URL from official transactional email (secure guest receipt link)
+        if ($request->hasValidSignature()) {
+            return;
         }
 
         // Guest token verification (cookie, session, or query token)

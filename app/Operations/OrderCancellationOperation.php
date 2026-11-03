@@ -89,6 +89,9 @@ final class OrderCancellationOperation
                     userId: $actorId
                 );
 
+                // Record outbox notification and dispatch via afterCommit
+                app(\App\Services\OrderNotificationService::class)->notifyCancellationRequested($order);
+
                 return [
                     'status' => 'request_submitted',
                     'message' => 'Cancellation request submitted for staff review.',
@@ -161,6 +164,9 @@ final class OrderCancellationOperation
                     newValues: ['fulfilment_status' => 'cancelled', 'stock_reservation_status' => 'released'],
                     userId: $actorId
                 );
+
+                // Record outbox notification and dispatch via afterCommit
+                app(\App\Services\OrderNotificationService::class)->notifyOrderCancelled($order);
 
                 return [
                     'status' => 'cancelled',

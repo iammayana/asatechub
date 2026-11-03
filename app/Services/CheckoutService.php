@@ -252,6 +252,9 @@ class CheckoutService
                 internalNote: "Created via CheckoutService. Reference: {$reference}"
             );
 
+            // Record outbox notification and dispatch via afterCommit
+            app(OrderNotificationService::class)->notifyOrderPlaced($order);
+
             return new CheckoutResult($order, $rawGuestToken, false);
         }, attempts: 3);
         } catch (QueryException $e) {

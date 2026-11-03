@@ -161,8 +161,14 @@ class OrderTrackingController extends Controller
         if (auth()->check()) {
             $user = auth()->user();
 
-            if ($user?->isStaff()) {
+            // Authorized staff for customer product sales orders: Owner and Sales only.
+            // Technicians see assigned service jobs only (AGENTS.md §4).
+            if ($user?->isOwner() || $user?->isSales()) {
                 return;
+            }
+
+            if ($user?->isTechnician()) {
+                abort(403, 'Technicians are not authorized to view customer sales orders.');
             }
 
             if ($order->user_id !== null) {
@@ -172,6 +178,11 @@ class OrderTrackingController extends Controller
                 // Cross-customer access strictly forbidden
                 abort(403, 'Unauthorized order access. You do not own this order.');
             }
+        }
+
+        // Cryptographic HMAC signed URL from official transactional email (secure guest link)
+        if ($request->hasValidSignature()) {
+            return;
         }
 
         $token = $this->resolveGuestToken($request, $order);

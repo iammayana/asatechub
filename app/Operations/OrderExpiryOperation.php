@@ -115,6 +115,9 @@ final class OrderExpiryOperation
                 actorId: $actorId
             );
 
+            // 4. Record outbox notification and dispatch via afterCommit
+            app(\App\Services\OrderNotificationService::class)->notifyOrderExpired($order);
+
             return true;
         };
 

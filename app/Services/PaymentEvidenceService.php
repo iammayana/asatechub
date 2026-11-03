@@ -175,6 +175,9 @@ class PaymentEvidenceService
                     userId: auth()->id()
                 );
 
+                // Record outbox notification for authorized staff and dispatch via afterCommit
+                app(OrderNotificationService::class)->notifyEvidenceSubmitted($lockedOrder, $evidence);
+
                 return $evidence;
             }, attempts: 3);
 
