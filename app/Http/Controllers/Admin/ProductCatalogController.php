@@ -11,6 +11,7 @@ use App\Models\Product;
 use App\Models\User;
 use App\Support\Money;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -167,6 +168,7 @@ class ProductCatalogController extends Controller
                 'primary_image' => $primaryImg ? [
                     'id' => $primaryImg->id,
                     'image_path' => $primaryImg->image_path,
+                    'url' => Storage::disk('public')->url($primaryImg->image_path),
                     'alt_text' => $primaryImg->alt_text ?: "{$product->name} primary photo",
                 ] : null,
                 'is_published' => (bool) $product->is_published,

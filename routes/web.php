@@ -2,6 +2,9 @@
 
 use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\Admin\ProductCatalogController;
+use App\Http\Controllers\Admin\ProductImageController;
+use App\Http\Controllers\Admin\ProductLifecycleController;
+use App\Http\Controllers\Admin\ProductWizardController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\OrderTrackingController;
@@ -82,11 +85,34 @@ Route::middleware(['auth', 'role:owner'])->group(function () {
             'actor' => $request->user()->name,
         ]);
     })->name('admin.bank-settings');
+
+    // Owner-only Product Lifecycle Management Actions
+    Route::post('/admin/products/{product:slug}/publish', [ProductLifecycleController::class, 'publish'])->name('admin.products.publish');
+    Route::post('/admin/products/{product:slug}/unpublish', [ProductLifecycleController::class, 'unpublish'])->name('admin.products.unpublish');
+    Route::post('/admin/products/{product:slug}/archive', [ProductLifecycleController::class, 'archive'])->name('admin.products.archive');
+    Route::delete('/admin/products/{product:slug}', [ProductLifecycleController::class, 'destroy'])->name('admin.products.destroy');
 });
 
 Route::middleware(['auth', 'role:owner,sales'])->group(function () {
     Route::get('/admin/dashboard', [AdminDashboardController::class, 'index'])->name('admin.dashboard');
     Route::get('/admin/products', [ProductCatalogController::class, 'index'])->name('admin.products');
+    Route::get('/admin/products/create', [ProductWizardController::class, 'create'])->name('admin.products.create');
+    Route::post('/admin/products', [ProductWizardController::class, 'store'])->name('admin.products.store');
+    Route::get('/admin/products/{product:slug}/edit', [ProductWizardController::class, 'edit'])->name('admin.products.edit');
+    Route::put('/admin/products/{product:slug}', [ProductWizardController::class, 'update'])->name('admin.products.update');
+    Route::patch('/admin/products/{product:slug}', [ProductWizardController::class, 'update']);
+
+    // DEC-P2-10 Image Management Pipeline
+    Route::post('/admin/products/{product:slug}/images', [ProductImageController::class, 'store'])->name('admin.products.images.store');
+    Route::post('/admin/products/{product:slug}/images/import-url', [ProductImageController::class, 'importUrl'])->name('admin.products.images.import-url');
+    Route::patch('/admin/products/{product:slug}/images/reorder', [ProductImageController::class, 'reorder'])->name('admin.products.images.reorder');
+    Route::patch('/admin/products/{product:slug}/images/{image}', [ProductImageController::class, 'update'])->name('admin.products.images.update');
+    Route::patch('/admin/products/{product:slug}/images/{image}/primary', [ProductImageController::class, 'setPrimary'])->name('admin.products.images.primary');
+    Route::delete('/admin/products/{product:slug}/images/{image}', [ProductImageController::class, 'destroy'])->name('admin.products.images.destroy');
+
+    // Safe Product Duplication (Owner or Sales)
+    Route::post('/admin/products/{product:slug}/duplicate', [ProductLifecycleController::class, 'duplicate'])->name('admin.products.duplicate');
+
     Route::get('/admin/inventory', [ProductCatalogController::class, 'inventory'])->name('admin.inventory');
 
     Route::get('/admin/payment-verification', function (Request $request) {

@@ -10,11 +10,13 @@ use App\Models\Inventory;
 use App\Models\InventoryMovement;
 use App\Models\OrderItem;
 use App\Models\Product;
+use App\Models\ProductImage;
 use App\Models\StockCountItem;
 use App\Models\StockIn;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use LogicException;
@@ -303,14 +305,17 @@ class ProductAdministrationService
             throw new AuthorizationException('Only the Business Owner can unpublish products.');
         }
 
-        $product->update(['is_published' => false]);
+        $product->update([
+            'is_published' => false,
+            'is_draft' => true,
+        ]);
 
         AuditLog::create([
             'user_id' => $actor->id,
             'action' => 'product.unpublished',
             'auditable_type' => Product::class,
             'auditable_id' => $product->id,
-            'new_values' => ['is_published' => false],
+            'new_values' => ['is_published' => false, 'is_draft' => true],
         ]);
 
         return $product->fresh();
@@ -474,5 +479,48 @@ class ProductAdministrationService
                 throw new AuthorizationException('SECURITY VIOLATION: Confidential cost prices are strictly Owner-only.');
             }
         }
+    }
+
+    /**
+     * Idempotent, non-destructive reconciliation method for orphan product photograph files.
+     * Checks that no surviving database record references a candidate file before unlinking.
+     * Default mode is dry-run ($dryRun = true).
+     *
+     * @param bool $dryRun
+     * @return array{scanned: int, orphans_found: int, dry_run: bool, orphans: array<int, array<string, mixed>>}
+     */
+    public function reconcileOrphanProductImages(bool $dryRun = true): array
+    {
+        $disk = Storage::disk('public');
+        $allFiles = $disk->allFiles('products');
+        $orphans = [];
+
+        foreach ($allFiles as $filePath) {
+            $isReferenced = ProductImage::where('image_path', $filePath)->exists();
+
+            if (!$isReferenced) {
+                $fileSize = $disk->size($filePath);
+                $orphanData = [
+                    'file' => $filePath,
+                    'size_bytes' => $fileSize,
+                    'action' => $dryRun ? 'would_delete' : 'deleted',
+                ];
+
+                if (!$dryRun) {
+                    if (ProductImage::where('image_path', $filePath)->doesntExist()) {
+                        $disk->delete($filePath);
+                    }
+                }
+
+                $orphans[] = $orphanData;
+            }
+        }
+
+        return [
+            'scanned' => count($allFiles),
+            'orphans_found' => count($orphans),
+            'dry_run' => $dryRun,
+            'orphans' => $orphans,
+        ];
     }
 }

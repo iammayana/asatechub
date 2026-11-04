@@ -27,6 +27,7 @@ interface ProductItem {
     primary_image: {
         id: number;
         image_path: string;
+        url?: string;
         alt_text: string;
     } | null;
     is_published: boolean;
@@ -157,7 +158,7 @@ export default function Index({
                     >
                         {item.primary_image ? (
                             <img
-                                src={`/storage/${item.primary_image.image_path}`}
+                                src={item.primary_image.url || `/storage/${item.primary_image.image_path}`}
                                 alt={item.primary_image.alt_text}
                                 style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                             />
@@ -303,6 +304,32 @@ export default function Index({
         });
     }
 
+    // Append Actions column
+    columns.push({
+        key: 'actions',
+        header: 'Actions',
+        align: 'right',
+        render: (item) => (
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--space-2)' }}>
+                <Link
+                    href={`/admin/products/${item.slug}/edit`}
+                    style={{
+                        fontSize: 'var(--font-size-xs)',
+                        padding: '4px 10px',
+                        borderRadius: 'var(--radius-sm)',
+                        border: '1px solid var(--color-border)',
+                        backgroundColor: 'var(--color-surface)',
+                        color: 'var(--color-blue)',
+                        textDecoration: 'none',
+                        fontWeight: 600,
+                    }}
+                >
+                    Edit Wizard
+                </Link>
+            </div>
+        ),
+    });
+
     return (
         <AdminLayout title="Product Catalog">
             <Head title="Product Catalog" />
@@ -313,19 +340,25 @@ export default function Index({
                 breadcrumbs={[{ label: 'Products' }]}
                 actions={
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                        <span
+                        <Link
+                            href="/admin/products/create"
                             style={{
-                                fontSize: 'var(--font-size-xs)',
-                                padding: '4px 8px',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 'var(--space-1)',
+                                padding: 'var(--space-2) var(--space-4)',
                                 borderRadius: 'var(--radius-sm)',
-                                backgroundColor: 'var(--color-surface-alt)',
-                                border: '1px solid var(--color-border)',
-                                color: 'var(--color-muted)',
+                                backgroundColor: 'var(--color-blue)',
+                                color: '#FFFFFF',
+                                fontSize: 'var(--font-size-xs)',
+                                fontWeight: 700,
+                                textDecoration: 'none',
+                                minHeight: 'var(--touch-target-min)',
+                                boxShadow: '0 1px 3px rgba(0,0,0,0.1)',
                             }}
-                            title="Product creation and multi-photo wizard will be introduced in Stage 4.2.2"
                         >
-                            Stage 4.2.2: Add Product Wizard (Upcoming)
-                        </span>
+                            + Add Product
+                        </Link>
                     </div>
                 }
             />

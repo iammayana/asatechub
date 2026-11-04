@@ -643,4 +643,42 @@ class AdminProductCatalogTest extends TestCase
             ->where('inventory.data.0.available', null)
         );
     }
+
+    public function test_catalog_renders_primary_image_with_public_storage_url(): void
+    {
+        $product = Product::create([
+            'category_id' => $this->laptopCategory->id,
+            'name' => 'Photographed Laptop',
+            'slug' => 'photographed-laptop-' . uniqid(),
+            'sku' => 'PHT-001',
+            'brand' => 'Dell',
+            'model' => 'Latitude',
+            'condition' => 'brand_new',
+            'spec_summary' => '14-inch business laptop',
+            'specifications' => ['ram' => '16GB'],
+            'base_price_kobo' => 45000000,
+            'cost_price_kobo' => 38000000,
+            'is_published' => true,
+            'is_draft' => false,
+            'is_archived' => false,
+        ]);
+
+        $image = $product->images()->create([
+            'image_path' => "products/{$product->id}/primary_test.png",
+            'alt_text' => 'Front view photo',
+            'display_order' => 1,
+            'is_primary' => true,
+        ]);
+
+        $response = $this->actingAs($this->owner)->get('/admin/products');
+        $response->assertStatus(200);
+        $response->assertInertia(fn (Assert $page) => $page
+            ->component('Admin/Products/Index')
+            ->has('products.data', 1)
+            ->where('products.data.0.primary_image.id', $image->id)
+            ->where('products.data.0.primary_image.image_path', "products/{$product->id}/primary_test.png")
+            ->where('products.data.0.primary_image.url', \Illuminate\Support\Facades\Storage::disk('public')->url("products/{$product->id}/primary_test.png"))
+            ->where('products.data.0.primary_image.alt_text', 'Front view photo')
+        );
+    }
 }
