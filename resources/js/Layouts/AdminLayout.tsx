@@ -131,7 +131,7 @@ export default function AdminLayout({ children, title }: AdminLayoutProps) {
         },
         {
             label: 'Products',
-            href: '',
+            href: '/admin/products',
             icon: (
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
@@ -139,8 +139,7 @@ export default function AdminLayout({ children, title }: AdminLayoutProps) {
                     <path d="M16 10a4 4 0 0 1-8 0"></path>
                 </svg>
             ),
-            isAvailable: false,
-            stageLabel: 'Stage 4.2 — Coming Soon',
+            isAvailable: true,
         },
         {
             label: 'Payment Verification',
@@ -168,15 +167,14 @@ export default function AdminLayout({ children, title }: AdminLayoutProps) {
             ownerOnly: true,
         },
         {
-            label: 'Inventory & Receiving',
-            href: '',
+            label: 'Inventory Balances',
+            href: '/admin/inventory',
             icon: (
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
                 </svg>
             ),
-            isAvailable: false,
-            stageLabel: 'Stage 4.2 — Coming Soon',
+            isAvailable: true,
         },
         {
             label: 'Stock Counts & Alerts',

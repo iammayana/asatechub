@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AdminDashboardController;
+use App\Http\Controllers\Admin\ProductCatalogController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\OrderTrackingController;
@@ -85,15 +86,8 @@ Route::middleware(['auth', 'role:owner'])->group(function () {
 
 Route::middleware(['auth', 'role:owner,sales'])->group(function () {
     Route::get('/admin/dashboard', [AdminDashboardController::class, 'index'])->name('admin.dashboard');
-
-    Route::get('/admin/products', function (Request $request) {
-        return response()->json([
-            'status' => 'authorized',
-            'roles_allowed' => ['owner', 'sales'],
-            'message' => 'Product administration landing access granted.',
-            'actor' => $request->user()->name,
-        ]);
-    })->name('admin.products');
+    Route::get('/admin/products', [ProductCatalogController::class, 'index'])->name('admin.products');
+    Route::get('/admin/inventory', [ProductCatalogController::class, 'inventory'])->name('admin.inventory');
 
     Route::get('/admin/payment-verification', function (Request $request) {
         return response()->json([

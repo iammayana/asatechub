@@ -122,11 +122,11 @@ class AdminDashboardTest extends TestCase
     {
         $ownerResponse = $this->actingAs($this->owner)->get('/admin/products');
         $ownerResponse->assertStatus(200);
-        $ownerResponse->assertJsonFragment(['status' => 'authorized']);
+        $ownerResponse->assertInertia(fn (Assert $page) => $page->component('Admin/Products/Index'));
 
         $salesResponse = $this->actingAs($this->sales)->get('/admin/products');
         $salesResponse->assertStatus(200);
-        $salesResponse->assertJsonFragment(['status' => 'authorized']);
+        $salesResponse->assertInertia(fn (Assert $page) => $page->component('Admin/Products/Index'));
     }
 
     public function test_existing_technician_landing_route_remains_functional(): void
