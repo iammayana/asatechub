@@ -88,7 +88,7 @@ final class OrderExpiryOperation
                     $inv->reserved -= $releaseQty;
                     $inv->save();
 
-                    InventoryMovement::create([
+                    $movement = InventoryMovement::create([
                         'product_id' => $item->product_id,
                         'movement_type' => 'reservation',
                         'inventory_version' => $inv->movement_version,
@@ -103,6 +103,9 @@ final class OrderExpiryOperation
                         'staff_id' => $actorId,
                         'notes' => $reasonNote ?? "Auto-expired: released {$releaseQty} reserved units for order {$order->reference}",
                     ]);
+
+                    // Phase 2 Stock Alert auto-resolution if Available stock returned above threshold
+                    app(\App\Services\StockAlertService::class)->resolveAlertIfRestocked($item->product_id, $movement);
                 }
             }
 

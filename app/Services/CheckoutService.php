@@ -212,6 +212,9 @@ class CheckoutService
                     'reference_id' => $reference,
                     'notes' => "Stock reserved atomically for order {$reference}",
                 ]);
+
+                // Phase 2 Stock Alert evaluation on Available stock reduction (Available = On Hand - Reserved)
+                app(\App\Services\StockAlertService::class)->evaluateStock($productId);
             }
 
             // Create Order

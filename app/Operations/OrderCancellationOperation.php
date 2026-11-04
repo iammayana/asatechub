@@ -122,7 +122,7 @@ final class OrderCancellationOperation
                                 $inv->reserved = $afterReserved;
                                 $inv->save();
 
-                                InventoryMovement::create([
+                                $movement = InventoryMovement::create([
                                     'product_id' => $item->product_id,
                                     'movement_type' => 'reservation',
                                     'inventory_version' => $inv->movement_version,
@@ -137,6 +137,9 @@ final class OrderCancellationOperation
                                     'staff_id' => $actorId,
                                     'notes' => "Stock reservation released: Order {$order->reference} cancelled by {$actorRole}.",
                                 ]);
+
+                                // Phase 2 Stock Alert auto-resolution if Available stock returned above threshold
+                                app(\App\Services\StockAlertService::class)->resolveAlertIfRestocked($item->product_id, $movement);
                             }
                         }
                     }
