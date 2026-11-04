@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\OrderTrackingController;
@@ -83,6 +84,8 @@ Route::middleware(['auth', 'role:owner'])->group(function () {
 });
 
 Route::middleware(['auth', 'role:owner,sales'])->group(function () {
+    Route::get('/admin/dashboard', [AdminDashboardController::class, 'index'])->name('admin.dashboard');
+
     Route::get('/admin/products', function (Request $request) {
         return response()->json([
             'status' => 'authorized',

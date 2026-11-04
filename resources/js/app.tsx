@@ -6,7 +6,7 @@ const appName = window.document.getElementsByTagName('title')[0]?.innerText || '
 createInertiaApp({
     title: (title) => (title ? `${title} — ${appName}` : appName),
     resolve: (name) => {
-        const pages = import.meta.glob('./Pages/**/*.tsx', { eager: true });
+        const pages = import.meta.glob<any>('./Pages/**/*.tsx', { eager: true });
         const page = pages[`./Pages/${name}.tsx`];
         if (!page) {
             throw new Error(`Page component "./Pages/${name}.tsx" not found.`);
@@ -14,6 +14,9 @@ createInertiaApp({
         return page;
     },
     setup({ el, App, props }) {
+        if (!el) {
+            return;
+        }
         const root = createRoot(el);
         root.render(<App {...props} />);
     },
