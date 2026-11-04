@@ -23,6 +23,7 @@ class User extends Authenticatable
         'role_id',
         'is_active',
         'deactivated_at',
+        'remember_token',
     ];
 
     protected $hidden = [
@@ -92,24 +93,30 @@ class User extends Authenticatable
 
     /**
      * Deactivate user with invariant check: Never deactivate the last active Owner.
+     * Uses pessimistic row lock on the Owner role to serialize concurrent deactivations.
      */
     public function deactivate(): bool
     {
-        if ($this->isOwner()) {
-            $activeOwnersCount = static::whereHas('role', function ($q) {
-                $q->where('name', Role::OWNER);
-            })->where('is_active', true)->count();
+        return \Illuminate\Support\Facades\DB::transaction(function () {
+            if ($this->isOwner()) {
+                $ownerRole = Role::where('name', Role::OWNER)->lockForUpdate()->firstOrFail();
+                $lockedUser = static::where('id', $this->id)->lockForUpdate()->firstOrFail();
 
-            if ($activeOwnersCount <= 1 && $this->is_active) {
-                throw new RuntimeException("Cannot deactivate the last active Owner. System must retain at least one active Owner.");
+                $activeOwnersCount = static::where('role_id', $ownerRole->id)
+                    ->where('is_active', true)
+                    ->count();
+
+                if ($activeOwnersCount <= 1 && $lockedUser->is_active) {
+                    throw new RuntimeException("Cannot deactivate the last active Owner. System must retain at least one active Owner.");
+                }
             }
-        }
 
-        $this->update([
-            'is_active' => false,
-            'deactivated_at' => now(),
-        ]);
+            $this->update([
+                'is_active' => false,
+                'deactivated_at' => now(),
+            ]);
 
-        return true;
+            return true;
+        });
     }
 }

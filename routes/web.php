@@ -83,6 +83,15 @@ Route::middleware(['auth', 'role:owner'])->group(function () {
 });
 
 Route::middleware(['auth', 'role:owner,sales'])->group(function () {
+    Route::get('/admin/products', function (Request $request) {
+        return response()->json([
+            'status' => 'authorized',
+            'roles_allowed' => ['owner', 'sales'],
+            'message' => 'Product administration landing access granted.',
+            'actor' => $request->user()->name,
+        ]);
+    })->name('admin.products');
+
     Route::get('/admin/payment-verification', function (Request $request) {
         return response()->json([
             'status' => 'authorized',
@@ -92,6 +101,16 @@ Route::middleware(['auth', 'role:owner,sales'])->group(function () {
         ]);
     })->name('admin.payment-verification');
 });
+
+// Staff Invitation Acceptance Route
+Route::get('/admin/invitations/accept', function (Request $request) {
+    $token = $request->query('token');
+    return response()->json([
+        'status' => 'ready',
+        'message' => 'Staff invitation acceptance endpoint active.',
+        'has_token' => ! empty($token),
+    ]);
+})->name('admin.invitations.accept');
 
 Route::middleware(['auth', 'role:technician'])->group(function () {
     Route::get('/admin/technician/jobs', function (Request $request) {

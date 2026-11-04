@@ -18,26 +18,34 @@ class EnsureRole
     {
         $user = $request->user();
 
-        if (!$user) {
+        if (! $user) {
             if ($request->expectsJson()) {
                 abort(401, 'Unauthenticated.');
             }
+
             return redirect()->route('login');
         }
 
-        // If inactive, block session
-        if (!$user->is_active) {
+        // Authoritative next-request database re-verification: do not trust stale session/memory identity
+        /** @var \App\Models\User|null $freshUser */
+        $freshUser = \App\Models\User::with('role')->find($user->id);
+
+        if (! $freshUser || ! $freshUser->is_active) {
             auth()->logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
             abort(403, 'Your staff account has been deactivated. Please contact the Business Owner.');
         }
 
-        // Check if role is authorized
-        $userRole = $user->role?->name;
+        // Keep runtime request and auth user synchronized with fresh database state
+        $request->setUserResolver(fn () => $freshUser);
+        auth()->setUser($freshUser);
 
-        // If 'staff' is passed, allow any staff member (Owner, Sales, Technician)
-        if (in_array('staff', $roles, true) && $user->isStaff()) {
+        // Check if role is authorized on the freshly retrieved user model
+        $userRole = $freshUser->role?->name;
+
+        // If 'staff' is passed, allow any active staff member (Owner, Sales, Technician)
+        if (in_array('staff', $roles, true) && $freshUser->isStaff()) {
             return $next($request);
         }
 

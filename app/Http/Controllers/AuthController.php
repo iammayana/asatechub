@@ -47,14 +47,87 @@ class AuthController extends Controller
 
         $request->session()->regenerate();
 
+        /** @var User $authenticatedUser */
+        $authenticatedUser = Auth::user();
+
         AuditLog::record(
             'auth.login',
-            Auth::user(),
+            $authenticatedUser,
             null,
             ['ip' => $request->ip(), 'user_agent' => substr((string) $request->userAgent(), 0, 255)]
         );
 
-        return redirect()->intended('/')->with('success', 'Signed in successfully.');
+        $intendedUrl = $request->session()->pull('url.intended');
+        $defaultUrl = $this->determineDefaultLandingUrl($authenticatedUser);
+        $redirectUrl = $this->sanitizeIntendedUrl($intendedUrl, $authenticatedUser, $defaultUrl);
+
+        return redirect()->to($redirectUrl)->with('success', 'Signed in successfully.');
+    }
+
+    /**
+     * Determine the canonical default landing URL based on the user's role.
+     */
+    protected function determineDefaultLandingUrl(User $user): string
+    {
+        if ($user->isOwner() || $user->isSales()) {
+            return route('admin.products');
+        }
+
+        if ($user->isTechnician()) {
+            return route('admin.technician.jobs');
+        }
+
+        return route('home');
+    }
+
+    /**
+     * Sanitize untrusted intended redirect targets against the user's role-based allowlist.
+     */
+    protected function sanitizeIntendedUrl(?string $intendedUrl, User $user, string $defaultUrl): string
+    {
+        if (empty($intendedUrl)) {
+            return $defaultUrl;
+        }
+
+        $path = parse_url($intendedUrl, PHP_URL_PATH) ?? '';
+
+        // If path is external, discard
+        if (str_starts_with($intendedUrl, 'http://') || str_starts_with($intendedUrl, 'https://')) {
+            $intendedHost = parse_url($intendedUrl, PHP_URL_HOST);
+            $appHost = parse_url(config('app.url', 'http://localhost'), PHP_URL_HOST);
+            if ($intendedHost && $appHost && strtolower($intendedHost) !== strtolower($appHost)) {
+                return $defaultUrl;
+            }
+        }
+
+        // Customer cannot access any /admin path
+        if ($user->isCustomer() && str_starts_with($path, '/admin')) {
+            return $defaultUrl;
+        }
+
+        // Technician cannot access non-technician admin paths
+        if ($user->isTechnician()) {
+            if (str_starts_with($path, '/admin') && ! str_starts_with($path, '/admin/technician')) {
+                return $defaultUrl;
+            }
+        }
+
+        // Sales cannot access owner-only admin paths
+        if ($user->isSales()) {
+            $ownerOnlyPaths = [
+                '/admin/bank-settings',
+                '/admin/foundation',
+                '/admin/staff',
+                '/admin/reports/cost-margin',
+            ];
+            foreach ($ownerOnlyPaths as $restricted) {
+                if (str_starts_with($path, $restricted)) {
+                    return $defaultUrl;
+                }
+            }
+        }
+
+        return $intendedUrl;
     }
 
     /**
