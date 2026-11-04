@@ -1,5 +1,5 @@
 import React from 'react';
-import { Head, Link, usePage } from '@inertiajs/react';
+import { Head, usePage } from '@inertiajs/react';
 import AdminLayout from '@/Layouts/AdminLayout';
 import AdminPageHeader from '@/Components/AdminPageHeader';
 import MetricCard from '@/Components/MetricCard';
@@ -41,16 +41,26 @@ export default function Dashboard({ metrics, recent_activity }: DashboardProps) 
                 title="Operations Dashboard"
                 subtitle="Real-time inventory and catalog operational status"
                 actions={
-                    <div style={{ display: 'flex', gap: '0.5rem' }}>
-                        <Link href="/admin/products" className="btn btn-primary" style={{ fontSize: 'var(--font-size-sm)' }}>
-                            View Products
-                        </Link>
-                        {isOwner && (
-                            <Link href="/admin/bank-settings" className="btn btn-secondary" style={{ fontSize: 'var(--font-size-sm)' }}>
-                                Bank Settings
-                            </Link>
-                        )}
-                    </div>
+                    <span
+                        className="admin-dashboard-status-tag"
+                        style={{
+                            fontSize: 'var(--font-size-xs)',
+                            color: 'var(--color-muted)',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.35rem',
+                        }}
+                    >
+                        <span
+                            style={{
+                                width: '8px',
+                                height: '8px',
+                                borderRadius: '50%',
+                                backgroundColor: 'var(--color-success)',
+                            }}
+                        />
+                        Operations Overview
+                    </span>
                 }
             />
 

@@ -131,7 +131,7 @@ export default function AdminLayout({ children, title }: AdminLayoutProps) {
         },
         {
             label: 'Products',
-            href: '/admin/products',
+            href: '',
             icon: (
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
@@ -139,45 +139,48 @@ export default function AdminLayout({ children, title }: AdminLayoutProps) {
                     <path d="M16 10a4 4 0 0 1-8 0"></path>
                 </svg>
             ),
-            isAvailable: true,
+            isAvailable: false,
+            stageLabel: 'Stage 4.2 — Coming Soon',
         },
         {
             label: 'Payment Verification',
-            href: '/admin/payment-verification',
+            href: '',
             icon: (
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect>
                     <line x1="1" y1="10" x2="23" y2="10"></line>
                 </svg>
             ),
-            isAvailable: true,
+            isAvailable: false,
+            stageLabel: 'Coming Soon',
         },
         {
             label: 'Bank Settings',
-            href: '/admin/bank-settings',
+            href: '',
             icon: (
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <line x1="12" y1="1" x2="12" y2="23"></line>
                     <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
                 </svg>
             ),
-            isAvailable: true,
+            isAvailable: false,
+            stageLabel: 'Launch Setup — Coming Soon',
             ownerOnly: true,
         },
         {
             label: 'Inventory & Receiving',
-            href: '#',
+            href: '',
             icon: (
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
                 </svg>
             ),
             isAvailable: false,
-            stageLabel: 'Stage 4.2',
+            stageLabel: 'Stage 4.2 — Coming Soon',
         },
         {
             label: 'Stock Counts & Alerts',
-            href: '#',
+            href: '',
             icon: (
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <polyline points="9 11 12 14 22 4"></polyline>
@@ -185,11 +188,11 @@ export default function AdminLayout({ children, title }: AdminLayoutProps) {
                 </svg>
             ),
             isAvailable: false,
-            stageLabel: 'Stage 4.3',
+            stageLabel: 'Stage 4.3 — Coming Soon',
         },
         {
             label: 'Staff Administration',
-            href: '#',
+            href: '',
             icon: (
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
@@ -199,12 +202,12 @@ export default function AdminLayout({ children, title }: AdminLayoutProps) {
                 </svg>
             ),
             isAvailable: false,
-            stageLabel: 'Stage 4.4',
+            stageLabel: 'Stage 4.4 — Coming Soon',
             ownerOnly: true,
         },
         {
             label: 'Audit Trail',
-            href: '#',
+            href: '',
             icon: (
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
@@ -215,11 +218,11 @@ export default function AdminLayout({ children, title }: AdminLayoutProps) {
                 </svg>
             ),
             isAvailable: false,
-            stageLabel: 'Stage 4.5',
+            stageLabel: 'Stage 4.5 — Coming Soon',
         },
         {
             label: 'Reports & Analytics',
-            href: '#',
+            href: '',
             icon: (
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <line x1="18" y1="20" x2="18" y2="10"></line>
@@ -228,7 +231,7 @@ export default function AdminLayout({ children, title }: AdminLayoutProps) {
                 </svg>
             ),
             isAvailable: false,
-            stageLabel: 'Stage 4.5',
+            stageLabel: 'Stage 4.5 — Coming Soon',
         },
     ];
 
@@ -267,10 +270,18 @@ export default function AdminLayout({ children, title }: AdminLayoutProps) {
                             </Link>
                         ) : (
                             <div
-                                className="admin-nav-link"
+                                className="admin-nav-item-disabled"
                                 style={{
-                                    opacity: 0.55,
-                                    cursor: 'not-allowed',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'space-between',
+                                    padding: 'var(--space-2) var(--space-3)',
+                                    minHeight: 'var(--touch-target-min)',
+                                    borderRadius: 'var(--radius-sm)',
+                                    color: '#64748B',
+                                    opacity: 0.65,
+                                    cursor: 'default',
+                                    userSelect: 'none',
                                 }}
                                 title={`${item.label} (${item.stageLabel})`}
                                 aria-disabled="true"
