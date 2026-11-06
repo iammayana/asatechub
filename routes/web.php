@@ -1,10 +1,15 @@
 <?php
 
 use App\Http\Controllers\AdminDashboardController;
+use App\Http\Controllers\Admin\InventoryAdjustmentController;
+use App\Http\Controllers\Admin\InventoryMovementController;
+use App\Http\Controllers\Admin\InventoryRestockController;
 use App\Http\Controllers\Admin\ProductCatalogController;
 use App\Http\Controllers\Admin\ProductImageController;
 use App\Http\Controllers\Admin\ProductLifecycleController;
 use App\Http\Controllers\Admin\ProductWizardController;
+use App\Http\Controllers\Admin\StockAlertController;
+use App\Http\Controllers\Admin\StockCountController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\OrderTrackingController;
@@ -114,6 +119,30 @@ Route::middleware(['auth', 'role:owner,sales'])->group(function () {
     Route::post('/admin/products/{product:slug}/duplicate', [ProductLifecycleController::class, 'duplicate'])->name('admin.products.duplicate');
 
     Route::get('/admin/inventory', [ProductCatalogController::class, 'inventory'])->name('admin.inventory');
+
+    // Stage 4.3 Physical Inventory Receiving, Approvals & Write-Offs
+    Route::post('/admin/inventory/restock/immediate', [InventoryRestockController::class, 'storeImmediate'])->name('admin.inventory.restock.immediate');
+    Route::post('/admin/inventory/restock/pending', [InventoryRestockController::class, 'storePending'])->name('admin.inventory.restock.pending');
+    Route::get('/admin/inventory/restock-queue', [InventoryRestockController::class, 'queue'])->name('admin.inventory.restock-queue');
+    Route::post('/admin/inventory/restock/{stockIn}/approve', [InventoryRestockController::class, 'approve'])->name('admin.inventory.restock.approve');
+    Route::post('/admin/inventory/restock/{stockIn}/reject', [InventoryRestockController::class, 'reject'])->name('admin.inventory.restock.reject');
+    Route::post('/admin/inventory/damage', [InventoryAdjustmentController::class, 'recordDamage'])->name('admin.inventory.damage');
+
+    // Stage 4.3 Physical Stock Counts
+    Route::get('/admin/inventory/counts', [StockCountController::class, 'index'])->name('admin.inventory.counts.index');
+    Route::post('/admin/inventory/counts', [StockCountController::class, 'store'])->name('admin.inventory.counts.store');
+    Route::get('/admin/inventory/counts/{stockCount:count_reference}', [StockCountController::class, 'show'])->name('admin.inventory.counts.show');
+    Route::post('/admin/inventory/counts/{stockCount:count_reference}/items', [StockCountController::class, 'recordItem'])->name('admin.inventory.counts.items');
+    Route::post('/admin/inventory/counts/{stockCount:count_reference}/submit', [StockCountController::class, 'submit'])->name('admin.inventory.counts.submit');
+    Route::post('/admin/inventory/counts/{stockCount:count_reference}/approve', [StockCountController::class, 'approve'])->name('admin.inventory.counts.approve');
+    Route::post('/admin/inventory/counts/{stockCount:count_reference}/reject', [StockCountController::class, 'reject'])->name('admin.inventory.counts.reject');
+
+    // Stage 4.3 Low-Stock Alerts
+    Route::get('/admin/inventory/alerts', [StockAlertController::class, 'index'])->name('admin.inventory.alerts.index');
+    Route::post('/admin/inventory/alerts/{stockAlert}/acknowledge', [StockAlertController::class, 'acknowledge'])->name('admin.inventory.alerts.acknowledge');
+
+    // Stage 4.3 Inventory Movements History Ledger
+    Route::get('/admin/inventory/movements', [InventoryMovementController::class, 'index'])->name('admin.inventory.movements.index');
 
     Route::get('/admin/payment-verification', function (Request $request) {
         return response()->json([

@@ -207,24 +207,35 @@ class StockCountService
             $items = StockCountItem::where('stock_count_id', $lockedCount->id)->orderBy('product_id', 'asc')->get();
 
             foreach ($items as $item) {
-                if ($item->difference === 0) {
-                    continue; // In perfect balance; no ledger adjustment needed
-                }
-
                 /** @var Inventory $inv */
                 $inv = Inventory::where('product_id', $item->product_id)->lockForUpdate()->firstOrFail();
 
-                // Intervening movement conflict check:
-                // Check if another physical_count_adjustment occurred on this product since the snapshot
-                $interveningCountAdj = InventoryMovement::where('product_id', $item->product_id)
-                    ->where('reason', 'count_adjustment')
-                    ->where('created_at', '>=', $item->snapshot_captured_at)
+                // STALENESS & INTERVENING MOVEMENT SAFETY RULE (P1 Hardening):
+                // Verify whether physical inventory on-hand was modified between the snapshot and approval.
+                // Any intervening physical movement (restock, damage write-off, count adjustment, dispatch)
+                // or any discrepancy between current on-hand and snapshot on-hand invalidates the physical count.
+                $hasInterveningPhysicalMovement = InventoryMovement::where('product_id', $item->product_id)
+                    ->where('delta_on_hand', '!=', 0)
+                    ->where(function ($q) use ($item) {
+                        $q->where('inventory_version', '>', $item->snapshot_version)
+                            ->orWhere(function ($sub) use ($item) {
+                                $sub->where('created_at', '>', $item->snapshot_captured_at)
+                                    ->where('inventory_version', '>', $item->snapshot_version);
+                            });
+                    })
                     ->exists();
 
-                if ($interveningCountAdj) {
+                if ($hasInterveningPhysicalMovement || $inv->on_hand !== $item->snapshot_on_hand) {
+                    $product = Product::find($item->product_id);
+                    $prodName = $product?->name ?? "Product #{$item->product_id}";
+                    $prodSku = $product?->sku ?? '—';
                     throw new LogicException(
-                        "Cannot approve stock count: an intervening stock count adjustment was already posted for product ID {$item->product_id}. Recount required."
+                        "Cannot approve stock count '{$lockedCount->count_reference}': physical stock for '{$prodName}' (SKU: {$prodSku}) was modified after snapshot capture (snapshot: {$item->snapshot_on_hand}, live: {$inv->on_hand}). Recount required."
                     );
+                }
+
+                if ($item->difference === 0) {
+                    continue; // In perfect balance; verified physical stock has not moved
                 }
 
                 // Check reservation invariant: new on_hand must not breach active customer reservations

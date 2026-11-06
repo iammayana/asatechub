@@ -1,10 +1,13 @@
 import React, { useState } from 'react';
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import AdminLayout from '@/Layouts/AdminLayout';
 import AdminPageHeader from '@/Components/AdminPageHeader';
 import DataTable, { Column } from '@/Components/DataTable';
 import MetricCard from '@/Components/MetricCard';
 import StatusBadge from '@/Components/StatusBadge';
+import InventoryNavigation from '@/Components/Inventory/InventoryNavigation';
+import ReceiveStockModal from '@/Components/Inventory/ReceiveStockModal';
+import RecordDamageModal from '@/Components/Inventory/RecordDamageModal';
 
 interface CategoryItem {
     id: number;
@@ -71,6 +74,14 @@ export default function Index({
     summary,
     filters,
 }: InventoryIndexProps) {
+    const { auth } = usePage<{ auth: { is_owner: boolean; is_sales: boolean } }>().props;
+    const isOwner = auth?.is_owner ?? false;
+    const isSales = auth?.is_sales ?? false;
+
+    const [isReceiveOpen, setIsReceiveOpen] = useState(false);
+    const [isDamageOpen, setIsDamageOpen] = useState(false);
+    const [selectedModalProductId, setSelectedModalProductId] = useState<number | undefined>(undefined);
+
     const [search, setSearch] = useState(filters.search || '');
     const [category, setCategory] = useState(filters.category || 'all');
     const [stockHealth, setStockHealth] = useState(filters.stock_health || 'all');
@@ -214,6 +225,48 @@ export default function Index({
                 return <StatusBadge status="healthy" label="Healthy" variant="success" />;
             },
         },
+        {
+            key: 'actions',
+            header: 'Actions',
+            align: 'right',
+            render: (item) => (
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--space-2)' }}>
+                    <button
+                        type="button"
+                        onClick={() => {
+                            setSelectedModalProductId(item.id);
+                            setIsReceiveOpen(true);
+                        }}
+                        className="btn btn-outline"
+                        style={{ minHeight: '32px', padding: '0 8px', fontSize: 'var(--font-size-xs)' }}
+                    >
+                        {isOwner ? '⚡ Stock-In' : '📥 Restock'}
+                    </button>
+                    {isOwner && (
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setSelectedModalProductId(item.id);
+                                setIsDamageOpen(true);
+                            }}
+                            className="btn btn-outline"
+                            style={{ minHeight: '32px', padding: '0 8px', fontSize: 'var(--font-size-xs)', color: 'var(--color-danger)' }}
+                            title="Record physical damage write-off"
+                        >
+                            Write-Off
+                        </button>
+                    )}
+                    <Link
+                        href={`/admin/inventory/movements?product_id=${item.id}`}
+                        className="btn btn-outline"
+                        style={{ minHeight: '32px', padding: '0 8px', fontSize: 'var(--font-size-xs)' }}
+                        title="View product movements"
+                    >
+                        Ledger
+                    </Link>
+                </div>
+            ),
+        },
     ];
 
     return (
@@ -225,20 +278,43 @@ export default function Index({
                 subtitle="Authoritative stock ledger: Available = On Hand - Reserved. Real-time availability tracking."
                 breadcrumbs={[{ label: 'Inventory Balances' }]}
                 actions={
-                    <span
-                        style={{
-                            fontSize: 'var(--font-size-xs)',
-                            padding: '4px 8px',
-                            borderRadius: 'var(--radius-sm)',
-                            backgroundColor: 'var(--color-surface-alt)',
-                            border: '1px solid var(--color-border)',
-                            color: 'var(--color-muted)',
-                        }}
-                    >
-                        Read-Only Ledger (Physical Receiving in Stage 4.3)
-                    </span>
+                    <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setSelectedModalProductId(undefined);
+                                setIsReceiveOpen(true);
+                            }}
+                            className="btn btn-primary"
+                            style={{ minHeight: 'var(--touch-target-min)', fontSize: 'var(--font-size-xs)' }}
+                        >
+                            {isOwner ? '⚡ Receive Stock' : '📥 Record Incoming Delivery'}
+                        </button>
+                        {isOwner && (
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setSelectedModalProductId(undefined);
+                                    setIsDamageOpen(true);
+                                }}
+                                className="btn btn-outline"
+                                style={{ minHeight: 'var(--touch-target-min)', fontSize: 'var(--font-size-xs)', color: 'var(--color-danger)' }}
+                            >
+                                ⚠️ Record Damage
+                            </button>
+                        )}
+                        <Link
+                            href="/admin/inventory/counts"
+                            className="btn btn-outline"
+                            style={{ minHeight: 'var(--touch-target-min)', fontSize: 'var(--font-size-xs)' }}
+                        >
+                            📋 Physical Counts
+                        </Link>
+                    </div>
                 }
             />
+
+            <InventoryNavigation />
 
             {/* Read-Only Informational Notice */}
             <div
@@ -539,6 +615,29 @@ export default function Index({
                         );
                     })}
                 </div>
+            )}
+
+            <ReceiveStockModal
+                isOpen={isReceiveOpen}
+                onClose={() => {
+                    setIsReceiveOpen(false);
+                    setSelectedModalProductId(undefined);
+                }}
+                products={inventory.data}
+                selectedProductId={selectedModalProductId}
+                isOwner={isOwner}
+            />
+
+            {isOwner && (
+                <RecordDamageModal
+                    isOpen={isDamageOpen}
+                    onClose={() => {
+                        setIsDamageOpen(false);
+                        setSelectedModalProductId(undefined);
+                    }}
+                    products={inventory.data}
+                    selectedProductId={selectedModalProductId}
+                />
             )}
         </AdminLayout>
     );

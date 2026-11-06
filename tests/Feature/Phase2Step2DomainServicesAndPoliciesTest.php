@@ -541,7 +541,7 @@ class Phase2Step2DomainServicesAndPoliciesTest extends TestCase
         $this->assertSame($approved->count_reference, $movement->reference_id);
     }
 
-    public function test_stock_count_approval_reconciles_against_intervening_restock(): void
+    public function test_stock_count_approval_fails_closed_against_intervening_restock(): void
     {
         $product = $this->createProduct();
         $inv = $product->inventory;
@@ -558,13 +558,12 @@ class Phase2Step2DomainServicesAndPoliciesTest extends TestCase
         $this->inventoryService->receiveImmediateStock($this->owner, $product, 5);
         $this->assertSame(15, (int) $inv->fresh()->on_hand); // 10 + 5 = 15
 
-        // Owner approves the submitted count!
-        // Reconciliation applies variance (+1) to the live balance: 15 + 1 = 16!
-        // It does NOT blindly overwrite on_hand with stale counted 11!
-        $this->countService->approveCount($this->owner, $submitted);
+        // Product Owner Directive (Stage 4.3 Hardening):
+        // Intervening physical movement invalidates physical count snapshot and must FAIL CLOSED.
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('was modified after snapshot capture');
 
-        $this->assertSame(16, (int) $inv->fresh()->on_hand);
-        $this->assertSame(3, (int) $inv->fresh()->movement_version); // Snapshot (1) -> Restock (2) -> Count adj (3)
+        $this->countService->approveCount($this->owner, $submitted);
     }
 
     public function test_sales_cannot_approve_stock_count(): void
