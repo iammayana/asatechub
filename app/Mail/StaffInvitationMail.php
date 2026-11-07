@@ -21,7 +21,7 @@ class StaffInvitationMail extends Mailable
         public StaffInvitation $invitation,
         public string $rawToken
     ) {
-        $this->acceptUrl = url('/admin/invitations/accept?token=' . urlencode($this->rawToken));
+        $this->acceptUrl = url('/staff/invitation/' . urlencode($this->rawToken));
     }
 
     public function envelope(): Envelope

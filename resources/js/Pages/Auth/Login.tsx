@@ -41,6 +41,12 @@ export default function Login({ flash, errors: propErrors }: Props) {
                     </div>
 
                     <div className="card-body">
+                        {flash?.success && (
+                            <div className="alert alert-success" role="status" style={{ marginBottom: 'var(--space-4)' }}>
+                                {flash.success}
+                            </div>
+                        )}
+
                         {flash?.error && (
                             <div className="alert alert-danger" role="alert">
                                 {flash.error}

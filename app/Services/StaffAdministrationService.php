@@ -28,6 +28,7 @@ class StaffAdministrationService
     public function inviteStaff(User $invitingOwner, array $data): array
     {
         $this->assertActiveOwner($invitingOwner);
+        $this->assertMailTransportPermitted();
 
         $role = Role::findOrFail($data['role_id']);
         if (! in_array($role->name, Role::STAFF_ROLES, true)) {
@@ -455,6 +456,7 @@ class StaffAdministrationService
     public function resendInvitation(User $actor, int $invitationId): array
     {
         $this->assertActiveOwner($actor);
+        $this->assertMailTransportPermitted();
 
         return DB::transaction(function () use ($actor, $invitationId) {
             // P1: Authoritatively verify acting user is still an active Owner inside transaction lock
@@ -537,6 +539,32 @@ class StaffAdministrationService
     {
         if (! $user->isOwner() || ! $user->is_active) {
             throw new AuthorizationException('This action requires an active Business Owner account.');
+        }
+    }
+
+    /**
+     * Enforce DEC-P2-12: Prohibit log mailer and real SMTP for staff invitation bearer tokens.
+     */
+    protected function assertMailTransportPermitted(): void
+    {
+        // If Mail::fake() is active in automated testing, transport is safely intercepted
+        if (Mail::getFacadeRoot() instanceof \Illuminate\Support\Testing\Fakes\MailFake) {
+            return;
+        }
+
+        $defaultMailer = config('mail.default');
+
+        // DEC-P2-12: Delivering bearer tokens via the log mailer is strictly prohibited
+        if ($defaultMailer === 'log') {
+            throw new RuntimeException('DEC-P2-12 violation: Delivering staff invitation bearer tokens via the Laravel log mailer is strictly prohibited to prevent token leakage in log files. Use loopback Mailpit (127.0.0.1:1025) or Mail::fake() in tests.');
+        }
+
+        // DEC-P2-12: Real external SMTP is strictly prohibited during local development
+        if ($defaultMailer === 'smtp') {
+            $host = config('mail.mailers.smtp.host');
+            if (! in_array($host, ['127.0.0.1', 'localhost'], true)) {
+                throw new RuntimeException("DEC-P2-12 violation: Real SMTP delivery to external host '{$host}' is strictly prohibited during local development. Only loopback Mailpit (127.0.0.1:1025) is authorized.");
+            }
         }
     }
 }

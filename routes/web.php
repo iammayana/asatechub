@@ -8,8 +8,10 @@ use App\Http\Controllers\Admin\ProductCatalogController;
 use App\Http\Controllers\Admin\ProductImageController;
 use App\Http\Controllers\Admin\ProductLifecycleController;
 use App\Http\Controllers\Admin\ProductWizardController;
+use App\Http\Controllers\Admin\StaffManagementController;
 use App\Http\Controllers\Admin\StockAlertController;
 use App\Http\Controllers\Admin\StockCountController;
+use App\Http\Controllers\Auth\StaffInvitationAcceptanceController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\OrderTrackingController;
@@ -96,6 +98,20 @@ Route::middleware(['auth', 'role:owner'])->group(function () {
     Route::post('/admin/products/{product:slug}/unpublish', [ProductLifecycleController::class, 'unpublish'])->name('admin.products.unpublish');
     Route::post('/admin/products/{product:slug}/archive', [ProductLifecycleController::class, 'archive'])->name('admin.products.archive');
     Route::delete('/admin/products/{product:slug}', [ProductLifecycleController::class, 'destroy'])->name('admin.products.destroy');
+
+    // Stage 4.4 Owner-Only Staff Administration Routes
+    Route::get('/admin/staff', [StaffManagementController::class, 'index'])->name('admin.staff.index');
+    Route::post('/admin/staff/invitations', [StaffManagementController::class, 'invite'])
+        ->middleware('throttle:15,1')
+        ->name('admin.staff.invitations.store');
+    Route::post('/admin/staff/invitations/{id}/resend', [StaffManagementController::class, 'resendInvitation'])
+        ->middleware('throttle:15,1')
+        ->name('admin.staff.invitations.resend');
+    Route::delete('/admin/staff/invitations/{id}', [StaffManagementController::class, 'revokeInvitation'])
+        ->name('admin.staff.invitations.revoke');
+    Route::patch('/admin/staff/{user}/role', [StaffManagementController::class, 'updateRole'])->name('admin.staff.role');
+    Route::patch('/admin/staff/{user}/deactivate', [StaffManagementController::class, 'deactivate'])->name('admin.staff.deactivate');
+    Route::patch('/admin/staff/{user}/reactivate', [StaffManagementController::class, 'reactivate'])->name('admin.staff.reactivate');
 });
 
 Route::middleware(['auth', 'role:owner,sales'])->group(function () {
@@ -154,9 +170,19 @@ Route::middleware(['auth', 'role:owner,sales'])->group(function () {
     })->name('admin.payment-verification');
 });
 
-// Staff Invitation Acceptance Route
+// Stage 4.4 Public Staff Invitation Onboarding Routes
+Route::get('/staff/invitation/{token}', [StaffInvitationAcceptanceController::class, 'show'])->name('staff.invitations.show');
+Route::post('/staff/invitation/{token}', [StaffInvitationAcceptanceController::class, 'accept'])
+    ->middleware('throttle:10,1')
+    ->name('staff.invitations.accept');
+
+// Backwards-compatible redirect from /admin/invitations/accept?token={token}
 Route::get('/admin/invitations/accept', function (Request $request) {
     $token = $request->query('token');
+    if ($token && is_string($token) && strlen($token) === 64 && ctype_xdigit($token)) {
+        return redirect()->route('staff.invitations.show', ['token' => $token]);
+    }
+
     return response()->json([
         'status' => 'ready',
         'message' => 'Staff invitation acceptance endpoint active.',
