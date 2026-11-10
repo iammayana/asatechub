@@ -549,14 +549,14 @@ class Phase2Step3StaffAndAdministrationTest extends TestCase
         ]);
         $response->assertRedirect('/');
 
-        // 2. Sales logging in with intended /admin/bank-settings (Owner only) -> sanitized to /admin/dashboard
+        // 2. Sales logging in with intended /admin/bank-settings (Owner only) -> sanitized to /admin/sales/dashboard
         auth()->logout();
         session(['url.intended' => '/admin/bank-settings']);
         $salesResponse = $this->post('/login', [
             'email' => $this->sales->email,
             'password' => 'password',
         ]);
-        $salesResponse->assertRedirect('/admin/dashboard');
+        $salesResponse->assertRedirect('/admin/sales/dashboard');
 
         // 3. Technician logging in with intended /admin/products -> sanitized to /admin/technician/jobs
         auth()->logout();

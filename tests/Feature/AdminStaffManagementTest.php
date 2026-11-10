@@ -558,7 +558,7 @@ class AdminStaffManagementTest extends TestCase
             'email' => $deactivatedStaff->email,
             'password' => 'ReactivateMe123!',
         ]);
-        $loginResponse->assertRedirect(route('admin.dashboard'));
+        $loginResponse->assertRedirect(route('admin.sales.dashboard'));
         $this->assertAuthenticatedAs($fresh);
     }
 

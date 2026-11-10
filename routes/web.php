@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\ProductCatalogController;
 use App\Http\Controllers\Admin\ProductImageController;
 use App\Http\Controllers\Admin\ProductLifecycleController;
 use App\Http\Controllers\Admin\ProductWizardController;
+use App\Http\Controllers\Admin\SalesDashboardController;
 use App\Http\Controllers\Admin\StaffManagementController;
 use App\Http\Controllers\Admin\StockAlertController;
 use App\Http\Controllers\Admin\StockCountController;
@@ -118,6 +119,7 @@ Route::middleware(['auth', 'role:owner'])->group(function () {
 
 Route::middleware(['auth', 'role:owner,sales'])->group(function () {
     Route::get('/admin/dashboard', [AdminDashboardController::class, 'index'])->name('admin.dashboard');
+    Route::get('/admin/sales/dashboard', [SalesDashboardController::class, 'index'])->name('admin.sales.dashboard');
     Route::get('/admin/products', [ProductCatalogController::class, 'index'])->name('admin.products');
     Route::get('/admin/products/create', [ProductWizardController::class, 'create'])->name('admin.products.create');
     Route::post('/admin/products', [ProductWizardController::class, 'store'])->name('admin.products.store');

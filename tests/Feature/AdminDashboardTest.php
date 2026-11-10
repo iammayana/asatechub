@@ -146,7 +146,7 @@ class AdminDashboardTest extends TestCase
     |--------------------------------------------------------------------------
     */
 
-    public function test_owner_and_sales_login_redirects_to_admin_dashboard(): void
+    public function test_owner_and_sales_login_redirects_to_respective_dashboards(): void
     {
         // Owner login
         $response = $this->post('/login', [
@@ -162,7 +162,7 @@ class AdminDashboardTest extends TestCase
             'email' => $this->sales->email,
             'password' => 'password',
         ]);
-        $response->assertRedirect('/admin/dashboard');
+        $response->assertRedirect('/admin/sales/dashboard');
     }
 
     public function test_technician_login_redirects_to_technician_jobs(): void
@@ -175,7 +175,7 @@ class AdminDashboardTest extends TestCase
         $response->assertRedirect('/admin/technician/jobs');
     }
 
-    public function test_sales_intended_owner_only_url_is_sanitized_to_admin_dashboard(): void
+    public function test_sales_intended_owner_only_url_is_sanitized_to_sales_dashboard(): void
     {
         session(['url.intended' => '/admin/bank-settings']);
 
@@ -184,7 +184,7 @@ class AdminDashboardTest extends TestCase
             'password' => 'password',
         ]);
 
-        $response->assertRedirect('/admin/dashboard');
+        $response->assertRedirect('/admin/sales/dashboard');
     }
 
     public function test_technician_intended_shop_admin_url_is_sanitized_to_technician_jobs(): void

@@ -69,8 +69,12 @@ class AuthController extends Controller
      */
     protected function determineDefaultLandingUrl(User $user): string
     {
-        if ($user->isOwner() || $user->isSales()) {
+        if ($user->isOwner()) {
             return route('admin.dashboard');
+        }
+
+        if ($user->isSales()) {
+            return route('admin.sales.dashboard');
         }
 
         if ($user->isTechnician()) {
