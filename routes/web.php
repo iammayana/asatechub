@@ -1,9 +1,11 @@
 <?php
 
 use App\Http\Controllers\AdminDashboardController;
+use App\Http\Controllers\Admin\AuditLogViewerController;
 use App\Http\Controllers\Admin\InventoryAdjustmentController;
 use App\Http\Controllers\Admin\InventoryMovementController;
 use App\Http\Controllers\Admin\InventoryRestockController;
+use App\Http\Controllers\Admin\OperationalReportController;
 use App\Http\Controllers\Admin\ProductCatalogController;
 use App\Http\Controllers\Admin\ProductImageController;
 use App\Http\Controllers\Admin\ProductLifecycleController;
@@ -159,6 +161,16 @@ Route::middleware(['auth', 'role:owner,sales'])->group(function () {
 
     // Stage 4.3 Inventory Movements History Ledger
     Route::get('/admin/inventory/movements', [InventoryMovementController::class, 'index'])->name('admin.inventory.movements.index');
+
+    // Stage 4.5 Audit Trail & Operational Reports
+    Route::get('/admin/audit', [AuditLogViewerController::class, 'index'])->name('admin.audit.index');
+    Route::get('/admin/audit/export/xlsx', [AuditLogViewerController::class, 'exportXlsx'])->name('admin.audit.export.xlsx');
+    Route::get('/admin/audit/export/pdf', [AuditLogViewerController::class, 'exportPdf'])->name('admin.audit.export.pdf');
+    Route::get('/admin/audit/{id}', [AuditLogViewerController::class, 'show'])->name('admin.audit.show');
+
+    Route::get('/admin/reports', [OperationalReportController::class, 'index'])->name('admin.reports.index');
+    Route::get('/admin/reports/export/{type}/xlsx', [OperationalReportController::class, 'exportXlsx'])->name('admin.reports.export.xlsx');
+    Route::get('/admin/reports/export/{type}/pdf', [OperationalReportController::class, 'exportPdf'])->name('admin.reports.export.pdf');
 
     Route::get('/admin/payment-verification', function (Request $request) {
         return response()->json([

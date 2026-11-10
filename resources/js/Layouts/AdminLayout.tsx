@@ -203,7 +203,7 @@ export default function AdminLayout({ children, title }: AdminLayoutProps) {
         },
         {
             label: 'Audit Trail',
-            href: '',
+            href: '/admin/audit',
             icon: (
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
@@ -213,12 +213,11 @@ export default function AdminLayout({ children, title }: AdminLayoutProps) {
                     <polyline points="10 9 9 9 8 9"></polyline>
                 </svg>
             ),
-            isAvailable: false,
-            stageLabel: 'Stage 4.5 — Coming Soon',
+            isAvailable: true,
         },
         {
             label: 'Reports & Analytics',
-            href: '',
+            href: '/admin/reports',
             icon: (
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <line x1="18" y1="20" x2="18" y2="10"></line>
@@ -226,8 +225,7 @@ export default function AdminLayout({ children, title }: AdminLayoutProps) {
                     <line x1="6" y1="20" x2="6" y2="14"></line>
                 </svg>
             ),
-            isAvailable: false,
-            stageLabel: 'Stage 4.5 — Coming Soon',
+            isAvailable: true,
         },
     ];
 

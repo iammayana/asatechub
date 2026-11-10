@@ -631,7 +631,7 @@ class Phase2Step3StaffAndAdministrationTest extends TestCase
         $this->assertNotContains($staffLog->id, $visibleActionIds);
     }
 
-    public function test_audit_log_sales_export_strips_cost_prices(): void
+    public function test_audit_log_sales_sanitization_strips_cost_prices(): void
     {
         $log = AuditLog::record('product.created', null, null, [
             'sku' => 'TEST-SKU-001',
@@ -640,14 +640,14 @@ class Phase2Step3StaffAndAdministrationTest extends TestCase
             'supplier_cost_kobo' => 2800000,
         ], $this->owner->id);
 
-        $csvOutput = $this->auditService->exportToCsv($this->sales);
+        $sanitized = $this->auditService->sanitizeLogForViewer($log, $this->sales);
 
-        $this->assertStringContainsString('TEST-SKU-001', $csvOutput);
-        $this->assertStringContainsString('selling_price_kobo', $csvOutput);
+        $this->assertEquals('TEST-SKU-001', $sanitized['new_values']['sku']);
+        $this->assertEquals(5000000, $sanitized['new_values']['selling_price_kobo']);
 
         // Cost price and supplier cost strictly stripped
-        $this->assertStringNotContainsString('cost_price_kobo', $csvOutput);
-        $this->assertStringNotContainsString('supplier_cost_kobo', $csvOutput);
+        $this->assertArrayNotHasKey('cost_price_kobo', $sanitized['new_values']);
+        $this->assertArrayNotHasKey('supplier_cost_kobo', $sanitized['new_values']);
     }
 
     public function test_audit_log_technician_restricted_to_own_actions(): void

@@ -52,7 +52,7 @@ export default function AdminPageHeader({
 
             <div className="admin-page-header-top">
                 <div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
                         <h1 className="admin-page-title">{title}</h1>
                         {badge && <span>{badge}</span>}
                     </div>

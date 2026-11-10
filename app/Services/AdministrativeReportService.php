@@ -12,6 +12,7 @@ use App\Models\PaymentVerification;
 use App\Models\Product;
 use App\Models\User;
 use Carbon\Carbon;
+use DomainException;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -433,7 +434,17 @@ class AdministrativeReportService
             }
         }
 
-        $costBasisStatus = $unrecordedCostCount > 0 ? 'incomplete' : 'complete';
+        if (! $hasData) {
+            $costBasisStatus = 'not_applicable';
+            $notes = 'Cost basis not applicable — no paid sales recorded in reporting period.';
+        } elseif ($unrecordedCostCount > 0) {
+            $costBasisStatus = 'incomplete';
+            $notes = "Incomplete cost basis: {$unrecordedCostCount} sold product(s) lack a verified cost price. Unrecorded products are excluded from margin calculations rather than fabricating a zero cost.";
+        } else {
+            $costBasisStatus = 'complete';
+            $notes = 'Complete verified cost basis across all sold products.';
+        }
+
         $grossProfitRecordedKobo = $totalRevenueWithCostKobo - $totalRecordedCostKobo;
         $overallMarginPercent = $totalRevenueWithCostKobo > 0
             ? round(($grossProfitRecordedKobo / $totalRevenueWithCostKobo) * 100, 2)
@@ -453,9 +464,7 @@ class AdministrativeReportService
                 'total_cost_kobo' => $totalRecordedCostKobo,
                 'gross_profit_kobo' => $costBasisStatus === 'complete' ? ($totalRevenueKobo - $totalRecordedCostKobo) : $grossProfitRecordedKobo,
                 'overall_margin_percent' => $overallMarginPercent,
-                'notes' => $unrecordedCostCount > 0
-                    ? "Incomplete cost basis: {$unrecordedCostCount} sold product(s) lack a verified cost price. Unrecorded products are excluded from margin calculations rather than fabricating a zero cost."
-                    : 'Complete verified cost basis across all sold products.',
+                'notes' => $notes,
             ],
             'products' => $productBreakdown,
             'message' => $hasData ? null : 'No data for this period',

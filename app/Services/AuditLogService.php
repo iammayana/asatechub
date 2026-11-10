@@ -7,6 +7,7 @@ namespace App\Services;
 use App\Models\AuditLog;
 use App\Models\User;
 use Carbon\Carbon;
+use DomainException;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -162,60 +163,62 @@ class AuditLogService
     }
 
     /**
-     * Export authorized audit logs to CSV with strict payload sanitization.
-     */
-    public function exportToCsv(User $viewer, array $filters = []): string
-    {
-        $logs = $this->buildAuthorizedQuery($viewer, $filters)->limit(5000)->get();
-
-        $output = fopen('php://temp', 'r+');
-        fputcsv($output, ['ID', 'Timestamp', 'Actor Name', 'Actor Email', 'Action', 'Entity Type', 'Entity ID', 'IP Address', 'Old Values', 'New Values']);
-
-        foreach ($logs as $log) {
-            $sanitized = $this->sanitizeLogForViewer($log, $viewer);
-            fputcsv($output, [
-                $sanitized['id'],
-                $sanitized['created_at'],
-                $sanitized['actor_name'] ?? 'System',
-                $sanitized['actor_email'] ?? '—',
-                $sanitized['action'],
-                $sanitized['auditable_type'] ?? '—',
-                $sanitized['auditable_id'] ?? '—',
-                $sanitized['ip_address'] ?? '—',
-                ! empty($sanitized['old_values']) ? json_encode($sanitized['old_values'], JSON_UNESCAPED_SLASHES) : '',
-                ! empty($sanitized['new_values']) ? json_encode($sanitized['new_values'], JSON_UNESCAPED_SLASHES) : '',
-            ]);
-        }
-
-        rewind($output);
-        $csvContent = stream_get_contents($output);
-        fclose($output);
-
-        return $csvContent ?: '';
-    }
-
-    /**
      * Sanitize an individual audit record and its payload according to the viewer's role.
+     * Enforces the single authoritative redaction pipeline regardless of whether an
+     * Eloquent AuditLog model or an array representation is passed.
+     *
+     * @param  AuditLog|array<string, mixed>  $log
+     * @return array<string, mixed>
      */
-    public function sanitizeLogForViewer(AuditLog $log, User $viewer): array
+    public function sanitizeLogForViewer(AuditLog|array $log, User $viewer): array
     {
         $isOwner = $viewer->isOwner();
 
-        $oldValues = $log->old_values ? $this->redactPayload($log->old_values, $isOwner) : null;
-        $newValues = $log->new_values ? $this->redactPayload($log->new_values, $isOwner) : null;
+        if ($log instanceof AuditLog) {
+            $id = $log->id;
+            $createdAt = $log->created_at?->toIso8601String();
+            $userId = $log->user_id;
+            $actorName = $log->user?->name;
+            $actorEmail = $log->user?->email;
+            $action = $log->action;
+            $auditableType = $log->auditable_type;
+            $auditableId = $log->auditable_id;
+            $rawOldValues = is_array($log->old_values) ? $log->old_values : null;
+            $rawNewValues = is_array($log->new_values) ? $log->new_values : null;
+            $ipAddress = $log->ip_address;
+        } else {
+            // Caller passed an array: NEVER return it blindly!
+            // Strictly extract known audit fields and sanitize through the authoritative redaction engine.
+            $id = isset($log['id']) ? (int) $log['id'] : null;
+            $createdAt = isset($log['created_at']) ? (string) $log['created_at'] : null;
+            $userId = isset($log['user_id']) ? (int) $log['user_id'] : null;
+            $actorName = isset($log['actor_name']) ? (string) $log['actor_name'] : null;
+            $actorEmail = isset($log['actor_email']) ? (string) $log['actor_email'] : null;
+            $action = isset($log['action']) ? (string) $log['action'] : '';
+            $auditableType = isset($log['auditable_type']) ? (string) $log['auditable_type'] : null;
+            $auditableId = isset($log['auditable_id']) ? (string) $log['auditable_id'] : null;
+            $rawOldValues = isset($log['old_values']) && is_array($log['old_values']) ? $log['old_values'] : null;
+            $rawNewValues = isset($log['new_values']) && is_array($log['new_values']) ? $log['new_values'] : null;
+            $ipAddress = isset($log['ip_address']) ? (string) $log['ip_address'] : null;
+        }
+
+        // Authoritative redaction path for payloads
+        $oldValues = $rawOldValues !== null ? $this->redactPayload($rawOldValues, $isOwner) : null;
+        $newValues = $rawNewValues !== null ? $this->redactPayload($rawNewValues, $isOwner) : null;
 
         return [
-            'id' => $log->id,
-            'created_at' => $log->created_at?->toIso8601String(),
-            'user_id' => $log->user_id,
-            'actor_name' => $log->user?->name,
-            'actor_email' => $log->user?->email,
-            'action' => $log->action,
-            'auditable_type' => $log->auditable_type,
-            'auditable_id' => $log->auditable_id,
+            'id' => $id,
+            'created_at' => $createdAt,
+            'user_id' => $userId,
+            'actor_name' => $actorName,
+            'actor_email' => $actorEmail,
+            'action' => $action,
+            'auditable_type' => $auditableType,
+            'auditable_id' => $auditableId,
             'old_values' => $oldValues,
             'new_values' => $newValues,
-            'ip_address' => $isOwner ? $log->ip_address : '[PROTECTED]',
+            'has_changes' => ! empty($oldValues) || ! empty($newValues),
+            'ip_address' => $isOwner ? $ipAddress : '[PROTECTED]',
         ];
     }
 
@@ -248,6 +251,13 @@ class AuditLogService
             'remember_token',
             'secret',
             'api_key',
+            'pin',
+            'cvv',
+            'access_token',
+            'refresh_token',
+            'bearer_token',
+            'secret_key',
+            'webhook_secret',
         ];
 
         // Owner-only financial keys
@@ -288,9 +298,10 @@ class AuditLogService
                 continue;
             }
 
-            // Mask bank account numbers
-            if (str_contains($normalizedKey, 'account_number') && is_string($value)) {
-                $payload[$key] = strlen($value) >= 4 ? '••••' . substr($value, -4) : '••••';
+            // Mask bank account numbers (strings or integers)
+            if (str_contains($normalizedKey, 'account_number') && (is_string($value) || is_numeric($value))) {
+                $strVal = (string) $value;
+                $payload[$key] = strlen($strVal) >= 4 ? '••••' . substr($strVal, -4) : '••••';
                 continue;
             }
 
