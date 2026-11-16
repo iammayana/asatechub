@@ -1,0 +1,114 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers;
+
+use App\Http\Requests\VerifyServiceTrackingRequest;
+use App\Models\ServiceJob;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class ServiceTrackingController extends Controller
+{
+    /**
+     * Show the public service tracking lookup screen.
+     */
+    public function lookup(Request $request): Response
+    {
+        return Inertia::render('Services/Track', [
+            'initialReference' => $request->query('ref', ''),
+            'verifiedJob' => null,
+        ]);
+    }
+
+    /**
+     * Verify two-field identity matching (Reference + Phone/Email) with anti-enumeration protection.
+     */
+    public function verify(VerifyServiceTrackingRequest $request): RedirectResponse
+    {
+        $reference = trim($request->input('reference'));
+        $contact = strtolower(trim((string) $request->input('contact')));
+
+        $job = ServiceJob::where('reference', $reference)->first();
+
+        $contactMatches = false;
+        if ($job) {
+            $emailMatches = strtolower($job->customer_email) === $contact;
+            $normalizedDbPhone = preg_replace('/[^\d]/', '', $job->customer_phone) ?? '';
+            $normalizedInputPhone = preg_replace('/[^\d]/', '', $contact) ?? '';
+            $phoneMatches = ($normalizedDbPhone !== '' && $normalizedInputPhone !== '')
+                && (str_ends_with($normalizedDbPhone, $normalizedInputPhone) || str_ends_with($normalizedInputPhone, $normalizedDbPhone));
+
+            $contactMatches = $emailMatches || $phoneMatches;
+        }
+
+        if (!$job || !$contactMatches) {
+            throw ValidationException::withMessages([
+                'contact' => 'No matching service record found for the provided details. Please verify your reference and contact number/email.',
+            ]);
+        }
+
+        // Store verification token in session
+        $request->session()->put("service_verified_{$job->reference}", true);
+
+        return redirect()->route('services.show', ['reference' => $job->reference]);
+    }
+
+    /**
+     * Display sanitized tracking details for an authenticated customer or verified guest session.
+     */
+    public function show(string $reference, Request $request): Response|RedirectResponse
+    {
+        $job = ServiceJob::where('reference', $reference)
+            ->with(['statusHistories'])
+            ->firstOrFail();
+
+        $user = $request->user();
+        $isVerifiedSession = $request->session()->get("service_verified_{$job->reference}", false) === true;
+        $isCustomerOwner = $user && $job->customer_id === $user->id;
+        $isStaff = $user && $user->isStaff();
+
+        if (!$isVerifiedSession && !$isCustomerOwner && !$isStaff) {
+            return redirect()->route('services.track', ['ref' => $reference])
+                ->with('error', 'Please verify your contact details to access service tracking information.');
+        }
+
+        // Mask serial number for privacy
+        $maskedSerial = null;
+        if ($job->serial_number) {
+            $len = strlen($job->serial_number);
+            $visible = min(4, $len);
+            $maskedSerial = str_repeat('•', max(0, $len - $visible)) . substr($job->serial_number, -$visible);
+        }
+
+        // Sanitize status history: strip internal notes and staff IDs
+        $sanitizedHistories = $job->statusHistories->map(fn ($history) => [
+            'id' => $history->id,
+            'status' => $history->to_status,
+            'customer_note' => $history->customer_note,
+            'created_at' => $history->created_at?->toIso8601String(),
+        ]);
+
+        return Inertia::render('Services/Track', [
+            'initialReference' => $job->reference,
+            'verifiedJob' => [
+                'reference' => $job->reference,
+                'category' => $job->category,
+                'device_brand' => $job->device_brand,
+                'device_model' => $job->device_model,
+                'serial_number' => $maskedSerial,
+                'service_type' => $job->service_type,
+                'reported_fault' => $job->reported_fault,
+                'accessories_included' => $job->accessories_included,
+                'status' => $job->status,
+                'priority' => $job->priority,
+                'created_at' => $job->created_at?->toIso8601String(),
+                'status_histories' => $sanitizedHistories,
+            ],
+        ]);
+    }
+}

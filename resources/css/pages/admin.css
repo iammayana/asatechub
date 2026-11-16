@@ -823,6 +823,73 @@
   color: var(--color-muted);
 }
 
+/* Phase 3 — Stage 3.1 Services Workbench & Technician Workbench */
+.service-kpi-bar {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+  margin-bottom: 24px;
+}
+
+.service-kpi-chip {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+  min-height: 44px;
+  text-decoration: none;
+  color: var(--color-ink);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.service-kpi-chip.is-active {
+  background: var(--color-navy);
+  color: var(--color-surface);
+  border-color: var(--color-navy);
+}
+
+.service-kpi-chip.is-active .badge {
+  background: var(--color-cyan);
+  color: var(--color-navy);
+}
+
+.service-intake-consent-box {
+  background-color: #F8FAFC;
+  border: 2px dashed #CBD5E1;
+  border-radius: var(--radius-md);
+  padding: 20px;
+  margin-top: 16px;
+}
+
+.service-intake-consent-box.is-fail-closed {
+  background-color: #FEF2F2;
+  border-color: #F87171;
+  color: #991B1B;
+}
+
+.service-photo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.service-photo-thumb {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+}
+
 /* Reduced Motion Respect */
 @media (prefers-reduced-motion: reduce) {
   .admin-nav-link,

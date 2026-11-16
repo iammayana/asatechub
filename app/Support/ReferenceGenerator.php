@@ -6,6 +6,7 @@ namespace App\Support;
 
 use App\Models\Order;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 /**
@@ -40,6 +41,45 @@ final class ReferenceGenerator
         $random = strtoupper(bin2hex(random_bytes(3)));
 
         return sprintf('%s-%04d-%s', self::PREFIX_STOCK_COUNT, $year, $random);
+    }
+
+    /**
+     * Atomically allocate the next service reference (SRV-YYYY-XXXX) using the
+     * persistent sequence counter table with pessimistic row-locking.
+     * Must be called within an active database transaction.
+     */
+    public static function allocateServiceReference(?int $year = null): string
+    {
+        $year = $year ?? (int) date('Y');
+
+        // 1. Ensure yearly sequence row exists atomically
+        DB::table('service_reference_sequences')->insertOrIgnore([
+            'year' => $year,
+            'last_sequence' => 0,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        // 2. Lock the persistent sequence row within the active transaction
+        $sequenceRow = DB::table('service_reference_sequences')
+            ->where('year', $year)
+            ->lockForUpdate()
+            ->first();
+
+        $nextSeq = (int) $sequenceRow->last_sequence + 1;
+
+        // 3. Atomically advance counter
+        DB::table('service_reference_sequences')
+            ->where('year', $year)
+            ->update([
+                'last_sequence' => $nextSeq,
+                'updated_at' => now(),
+            ]);
+
+        $reference = sprintf('%s-%04d-%04d', self::PREFIX_SERVICE, $year, $nextSeq);
+        self::validate($reference, self::PREFIX_SERVICE);
+
+        return $reference;
     }
 
     public static function generateOrderReference(?int $year = null): string

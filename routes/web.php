@@ -20,6 +20,11 @@ use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\OrderTrackingController;
 use App\Http\Controllers\Phase0Controller;
 use App\Http\Controllers\ReceiptController;
+use App\Http\Controllers\ServiceBookingController;
+use App\Http\Controllers\ServiceCatalogController;
+use App\Http\Controllers\ServiceTrackingController;
+use App\Http\Controllers\Admin\ServiceManagementController;
+use App\Http\Controllers\Admin\TechnicianJobController;
 use App\Http\Controllers\StorefrontController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -54,6 +59,18 @@ Route::post('/orders/{reference}/cancel', [OrderTrackingController::class, 'canc
 
 // Paid-Only Receipt Route
 Route::get('/orders/{reference}/receipt', [ReceiptController::class, 'show'])->name('orders.receipt');
+
+/*
+|--------------------------------------------------------------------------
+| ASATECHUB Public Services & Repairs Routes (Phase 3 — Stage 3.1)
+|--------------------------------------------------------------------------
+*/
+Route::get('/services', [ServiceCatalogController::class, 'index'])->name('services.index');
+Route::get('/services/book', [ServiceBookingController::class, 'create'])->name('services.book');
+Route::post('/services/book', [ServiceBookingController::class, 'store'])->middleware('throttle:10,1')->name('services.book.store');
+Route::get('/services/track', [ServiceTrackingController::class, 'lookup'])->name('services.track');
+Route::post('/services/track/lookup', [ServiceTrackingController::class, 'verify'])->middleware('throttle:5,1')->name('services.track.verify');
+Route::get('/services/{reference}', [ServiceTrackingController::class, 'show'])->name('services.show');
 
 /*
 |--------------------------------------------------------------------------
@@ -182,6 +199,14 @@ Route::middleware(['auth', 'role:owner,sales'])->group(function () {
             'actor' => $request->user()->name,
         ]);
     })->name('admin.payment-verification');
+
+    // Phase 3 — Stage 3.1 Services Management Workbench
+    Route::get('/admin/services', [ServiceManagementController::class, 'index'])->name('admin.services.index');
+    Route::get('/admin/services/create', [ServiceManagementController::class, 'create'])->name('admin.services.create');
+    Route::post('/admin/services/intake', [ServiceManagementController::class, 'intake'])->name('admin.services.intake');
+    Route::get('/admin/services/{reference}', [ServiceManagementController::class, 'show'])->name('admin.services.show');
+    Route::post('/admin/services/{reference}/assign', [ServiceManagementController::class, 'assign'])->name('admin.services.assign');
+    Route::get('/admin/services/{reference}/photos/{index}', [ServiceManagementController::class, 'photo'])->name('admin.services.photo');
 });
 
 // Stage 4.4 Public Staff Invitation Onboarding Routes
@@ -205,14 +230,9 @@ Route::get('/admin/invitations/accept', function (Request $request) {
 })->name('admin.invitations.accept');
 
 Route::middleware(['auth', 'role:technician'])->group(function () {
-    Route::get('/admin/technician/jobs', function (Request $request) {
-        return response()->json([
-            'status' => 'authorized',
-            'role' => 'technician',
-            'message' => 'Technician assigned-jobs workbench access granted.',
-            'actor' => $request->user()->name,
-        ]);
-    })->name('admin.technician.jobs');
+    Route::get('/admin/technician/jobs', [TechnicianJobController::class, 'index'])->name('admin.technician.jobs');
+    Route::get('/admin/technician/jobs/{reference}', [TechnicianJobController::class, 'show'])->name('admin.technician.jobs.show');
+    Route::post('/admin/technician/jobs/{reference}/status', [TechnicianJobController::class, 'updateStatus'])->name('admin.technician.jobs.status');
 });
 
 Route::middleware('auth')->group(function () {

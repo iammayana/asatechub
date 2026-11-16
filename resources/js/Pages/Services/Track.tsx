@@ -1,0 +1,300 @@
+import React from 'react';
+import { Head, useForm, Link, usePage } from '@inertiajs/react';
+import StorefrontLayout from '../../Layouts/StorefrontLayout';
+
+interface StatusHistoryItem {
+  id: number;
+  status: string;
+  customer_note: string | null;
+  created_at: string;
+}
+
+interface VerifiedJob {
+  reference: string;
+  category: string;
+  device_brand: string;
+  device_model: string;
+  serial_number: string | null;
+  service_type: string;
+  reported_fault: string;
+  accessories_included: string | null;
+  status: string;
+  priority: string;
+  created_at: string;
+  status_histories: StatusHistoryItem[];
+}
+
+interface ServiceTrackProps {
+  initialReference: string;
+  verifiedJob: VerifiedJob | null;
+}
+
+const STATUS_PROGRESS = [
+  { key: 'booked', label: 'Booked Online' },
+  { key: 'received', label: 'Device Received' },
+  { key: 'diagnosing', label: 'Under Diagnosis' },
+  { key: 'in_repair', label: 'In Repair' },
+  { key: 'ready', label: 'Ready for Collection' },
+  { key: 'completed', label: 'Completed' },
+];
+
+export default function ServiceTrack({ initialReference, verifiedJob }: ServiceTrackProps) {
+  const { flash } = usePage<any>().props;
+
+  const { data, setData, post, processing, errors } = useForm({
+    reference: initialReference || '',
+    contact: '',
+  });
+
+  const handleLookup = (e: React.FormEvent) => {
+    e.preventDefault();
+    post('/services/track/lookup');
+  };
+
+  const getStatusIndex = (status: string) => {
+    switch (status) {
+      case 'booked':
+        return 0;
+      case 'received':
+        return 1;
+      case 'diagnosing':
+      case 'estimate_sent':
+        return 2;
+      case 'in_repair':
+      case 'awaiting_parts':
+        return 3;
+      case 'ready':
+      case 'awaiting_collection':
+        return 4;
+      case 'collected':
+      case 'completed':
+        return 5;
+      default:
+        return 0;
+    }
+  };
+
+  const currentStep = verifiedJob ? getStatusIndex(verifiedJob.status) : 0;
+
+  return (
+    <StorefrontLayout>
+      <Head title="Track Service & Repair Status — ASATECHUB" />
+
+      <div className="wrap" style={{ maxWidth: '1200px', margin: '0 auto', padding: '24px 16px 48px' }}>
+        <div style={{ marginBottom: '20px' }}>
+          <Link href="/services" style={{ color: 'var(--color-blue)', textDecoration: 'none', fontSize: '0.9rem' }}>
+            ← Back to Services Overview
+          </Link>
+        </div>
+
+        <div className="service-track-wrapper">
+          {flash?.success && (
+            <div
+              style={{
+                background: '#F0FDF4',
+                border: '1px solid #BBF7D0',
+                color: '#15803D',
+                padding: '12px 16px',
+                borderRadius: 'var(--radius-sm)',
+                marginBottom: '20px',
+                fontSize: '0.95rem',
+              }}
+            >
+              {flash.success}
+            </div>
+          )}
+
+          {flash?.error && (
+            <div
+              style={{
+                background: '#FEF2F2',
+                border: '1px solid #FECACA',
+                color: '#B91C1C',
+                padding: '12px 16px',
+                borderRadius: 'var(--radius-sm)',
+                marginBottom: '20px',
+                fontSize: '0.95rem',
+              }}
+            >
+              {flash.error}
+            </div>
+          )}
+
+          {/* 1. Two-Field Lookup Card */}
+          <div className="service-track-lookup-card">
+            <h2 style={{ color: 'var(--color-navy)', marginTop: 0, marginBottom: '8px' }}>
+              Service Status Tracking
+            </h2>
+            <p style={{ color: 'var(--color-muted)', fontSize: '0.9rem', marginBottom: '16px' }}>
+              Enter your tracking reference and the phone number or email address registered during booking.
+            </p>
+
+            <form onSubmit={handleLookup} style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '12px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+                <div>
+                  <label htmlFor="reference" style={{ display: 'block', fontWeight: 600, fontSize: '0.85rem', marginBottom: '4px' }}>
+                    Service Reference
+                  </label>
+                  <input
+                    id="reference"
+                    type="text"
+                    className="input"
+                    placeholder="e.g. SRV-2026-0001"
+                    style={{ width: '100%', minHeight: '44px' }}
+                    value={data.reference}
+                    onChange={(e) => setData('reference', e.target.value.toUpperCase())}
+                    required
+                  />
+                  {errors.reference && <p style={{ color: 'var(--color-danger)', fontSize: '0.8rem', marginTop: '4px' }}>{errors.reference}</p>}
+                </div>
+
+                <div>
+                  <label htmlFor="contact" style={{ display: 'block', fontWeight: 600, fontSize: '0.85rem', marginBottom: '4px' }}>
+                    Customer Phone or Email
+                  </label>
+                  <input
+                    id="contact"
+                    type="text"
+                    className="input"
+                    placeholder="e.g. 08012345678 or name@example.com"
+                    style={{ width: '100%', minHeight: '44px' }}
+                    value={data.contact}
+                    onChange={(e) => setData('contact', e.target.value)}
+                    required
+                  />
+                  {errors.contact && <p style={{ color: 'var(--color-danger)', fontSize: '0.8rem', marginTop: '4px' }}>{errors.contact}</p>}
+                </div>
+              </div>
+
+              <div>
+                <button
+                  type="submit"
+                  disabled={processing}
+                  className="btn btn-n"
+                  style={{
+                    minHeight: '44px',
+                    padding: '0 24px',
+                    backgroundColor: 'var(--color-navy)',
+                    color: '#FFFFFF',
+                    fontWeight: 600,
+                  }}
+                >
+                  {processing ? 'Verifying Details...' : 'Check Service Status'}
+                </button>
+              </div>
+            </form>
+          </div>
+
+          {/* 2. Verified Tracking Overview */}
+          {verifiedJob && (
+            <div className="service-track-overview">
+              <div className="service-track-overview-header">
+                <div>
+                  <span style={{ fontSize: '0.85rem', color: 'var(--color-muted)' }}>SERVICE REFERENCE</span>
+                  <h3 style={{ margin: '4px 0 0', color: 'var(--color-navy)', fontSize: '1.4rem' }}>
+                    {verifiedJob.reference}
+                  </h3>
+                </div>
+                <div>
+                  <span className={`status-pill status-pill-${verifiedJob.status}`}>
+                    {verifiedJob.status.replace('_', ' ')}
+                  </span>
+                </div>
+              </div>
+
+              {/* Progress Steps */}
+              <div style={{ margin: '24px 0', padding: '16px 0', borderBottom: '1px solid var(--color-border)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', overflowX: 'auto', paddingBottom: '8px' }}>
+                  {STATUS_PROGRESS.map((step, idx) => {
+                    const isDone = idx <= currentStep;
+                    const isCurrent = idx === currentStep;
+                    return (
+                      <div
+                        key={step.key}
+                        style={{
+                          textAlign: 'center',
+                          flex: '1 0 80px',
+                          opacity: isDone ? 1 : 0.45,
+                        }}
+                      >
+                        <div
+                          style={{
+                            width: '28px',
+                            height: '28px',
+                            borderRadius: '50%',
+                            background: isCurrent ? 'var(--color-cyan)' : isDone ? 'var(--color-navy)' : '#E2E8F0',
+                            color: isCurrent ? 'var(--color-navy)' : isDone ? '#FFFFFF' : 'var(--color-muted)',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            margin: '0 auto 6px',
+                            fontSize: '0.8rem',
+                            fontWeight: 700,
+                          }}
+                        >
+                          {idx + 1}
+                        </div>
+                        <div style={{ fontSize: '0.75rem', fontWeight: isCurrent ? 700 : 500 }}>
+                          {step.label}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Device Overview */}
+              <div className="service-track-meta-grid">
+                <div>
+                  <span style={{ fontSize: '0.8rem', color: 'var(--color-muted)' }}>HARDWARE</span>
+                  <p style={{ margin: '2px 0 0', fontWeight: 600 }}>
+                    {verifiedJob.device_brand} {verifiedJob.device_model}
+                  </p>
+                  <span style={{ fontSize: '0.75rem', color: 'var(--color-muted)', textTransform: 'capitalize' }}>
+                    Category: {verifiedJob.category.replace('_', ' ')}
+                  </span>
+                </div>
+
+                <div>
+                  <span style={{ fontSize: '0.8rem', color: 'var(--color-muted)' }}>SERIAL NUMBER</span>
+                  <p style={{ margin: '2px 0 0', fontWeight: 500, fontFamily: 'monospace' }}>
+                    {verifiedJob.serial_number || 'Not recorded'}
+                  </p>
+                </div>
+
+                <div style={{ gridColumn: '1 / -1' }}>
+                  <span style={{ fontSize: '0.8rem', color: 'var(--color-muted)' }}>REPORTED FAULT</span>
+                  <p style={{ margin: '2px 0 0', fontSize: '0.9rem', color: 'var(--color-ink)' }}>
+                    {verifiedJob.reported_fault}
+                  </p>
+                </div>
+              </div>
+
+              {/* Status Timeline */}
+              <h4 style={{ color: 'var(--color-navy)', marginTop: '28px', marginBottom: '12px' }}>
+                Service History &amp; Progress Updates
+              </h4>
+              <div className="service-timeline">
+                {verifiedJob.status_histories.map((hist, idx) => (
+                  <div key={hist.id} className={`service-timeline-item ${idx === verifiedJob.status_histories.length - 1 ? 'active' : ''}`}>
+                    <div className="service-timeline-item-title">
+                      Status: {hist.status.replace('_', ' ').toUpperCase()}
+                    </div>
+                    <div className="service-timeline-item-date">
+                      {new Date(hist.created_at).toLocaleString()}
+                    </div>
+                    {hist.customer_note && (
+                      <div className="service-timeline-item-note">
+                        {hist.customer_note}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </StorefrontLayout>
+  );
+}
