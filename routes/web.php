@@ -24,7 +24,10 @@ use App\Http\Controllers\ServiceBookingController;
 use App\Http\Controllers\ServiceCatalogController;
 use App\Http\Controllers\ServiceTrackingController;
 use App\Http\Controllers\Admin\ServiceManagementController;
+use App\Http\Controllers\Admin\ServiceEstimateController;
+use App\Http\Controllers\Admin\ServiceFeeWaiverController;
 use App\Http\Controllers\Admin\TechnicianJobController;
+use App\Http\Controllers\Customer\CustomerEstimateDecisionController;
 use App\Http\Controllers\StorefrontController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -70,6 +73,8 @@ Route::get('/services/book', [ServiceBookingController::class, 'create'])->name(
 Route::post('/services/book', [ServiceBookingController::class, 'store'])->middleware('throttle:10,1')->name('services.book.store');
 Route::get('/services/track', [ServiceTrackingController::class, 'lookup'])->name('services.track');
 Route::post('/services/track/lookup', [ServiceTrackingController::class, 'verify'])->middleware('throttle:5,1')->name('services.track.verify');
+Route::get('/services/estimate/{token}', [CustomerEstimateDecisionController::class, 'show'])->name('services.estimate.show');
+Route::post('/services/estimate/{token}/decide', [CustomerEstimateDecisionController::class, 'decide'])->middleware('throttle:10,1')->name('services.estimate.decide');
 Route::get('/services/{reference}', [ServiceTrackingController::class, 'show'])->name('services.show');
 
 /*
@@ -207,6 +212,10 @@ Route::middleware(['auth', 'role:owner,sales'])->group(function () {
     Route::get('/admin/services/{reference}', [ServiceManagementController::class, 'show'])->name('admin.services.show');
     Route::post('/admin/services/{reference}/assign', [ServiceManagementController::class, 'assign'])->name('admin.services.assign');
     Route::get('/admin/services/{reference}/photos/{index}', [ServiceManagementController::class, 'photo'])->name('admin.services.photo');
+
+    // Phase 3 — Stage 3.2 Service Estimates & Fee Waivers
+    Route::post('/admin/services/{reference}/estimates/{estimate}/send', [ServiceEstimateController::class, 'send'])->name('admin.services.estimates.send');
+    Route::post('/admin/services/{reference}/fees/{assessment}/waive', [ServiceFeeWaiverController::class, 'waive'])->name('admin.services.fees.waive');
 });
 
 // Stage 4.4 Public Staff Invitation Onboarding Routes
@@ -229,10 +238,16 @@ Route::get('/admin/invitations/accept', function (Request $request) {
     ]);
 })->name('admin.invitations.accept');
 
-Route::middleware(['auth', 'role:technician'])->group(function () {
+Route::middleware(['auth', 'role:technician,owner'])->group(function () {
     Route::get('/admin/technician/jobs', [TechnicianJobController::class, 'index'])->name('admin.technician.jobs');
     Route::get('/admin/technician/jobs/{reference}', [TechnicianJobController::class, 'show'])->name('admin.technician.jobs.show');
     Route::post('/admin/technician/jobs/{reference}/status', [TechnicianJobController::class, 'updateStatus'])->name('admin.technician.jobs.status');
+
+    // Phase 3 — Stage 3.2 Technician Diagnostics & Estimate Workbench
+    Route::get('/admin/technician/jobs/{reference}/diagnose', [TechnicianJobController::class, 'diagnose'])->name('admin.technician.jobs.diagnose');
+    Route::post('/admin/technician/jobs/{reference}/diagnose/start', [TechnicianJobController::class, 'startDiagnosisAction'])->name('admin.technician.jobs.diagnose.start');
+    Route::post('/admin/technician/jobs/{reference}/findings', [TechnicianJobController::class, 'saveFindingsAction'])->name('admin.technician.jobs.findings');
+    Route::post('/admin/technician/jobs/{reference}/estimates', [TechnicianJobController::class, 'draftEstimateAction'])->name('admin.technician.jobs.estimates.draft');
 });
 
 Route::middleware('auth')->group(function () {

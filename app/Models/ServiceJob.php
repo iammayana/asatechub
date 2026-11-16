@@ -59,6 +59,8 @@ class ServiceJob extends Model
     public const STATUS_COLLECTED = 'collected';
     public const STATUS_COMPLETED = 'completed';
     public const STATUS_CANCELLED = 'cancelled';
+    public const STATUS_DECLINED = 'declined';
+    public const STATUS_AWAITING_DIAGNOSIS_FEE_PAYMENT = 'awaiting_diagnosis_fee_payment';
 
     public const STATUSES = [
         self::STATUS_BOOKED,
@@ -72,6 +74,8 @@ class ServiceJob extends Model
         self::STATUS_COLLECTED,
         self::STATUS_COMPLETED,
         self::STATUS_CANCELLED,
+        self::STATUS_DECLINED,
+        self::STATUS_AWAITING_DIAGNOSIS_FEE_PAYMENT,
     ];
 
     // Priority levels
@@ -118,6 +122,26 @@ class ServiceJob extends Model
     public function intake(): HasOne
     {
         return $this->hasOne(ServiceIntake::class, 'service_job_id');
+    }
+
+    public function diagnosis(): HasOne
+    {
+        return $this->hasOne(ServiceJobDiagnosis::class, 'service_job_id');
+    }
+
+    public function estimates(): HasMany
+    {
+        return $this->hasMany(ServiceEstimate::class, 'service_job_id')->orderBy('version', 'asc');
+    }
+
+    public function currentEstimate(): HasOne
+    {
+        return $this->hasOne(ServiceEstimate::class, 'service_job_id')->latestOfMany('version');
+    }
+
+    public function feeAssessments(): HasMany
+    {
+        return $this->hasMany(ServiceFeeAssessment::class, 'service_job_id')->orderBy('id', 'asc');
     }
 
     public function statusHistories(): HasMany

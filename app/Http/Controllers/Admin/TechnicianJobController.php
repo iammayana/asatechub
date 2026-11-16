@@ -5,8 +5,13 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Services\CreateServiceEstimateRequest;
+use App\Http\Requests\Services\SaveDiagnosticFindingsRequest;
 use App\Models\ServiceJob;
+use App\Models\ServiceJobDiagnosis;
 use App\Services\ServiceJobService;
+use App\Services\Services\ServiceDiagnosisService;
+use App\Services\Services\ServiceEstimateService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -164,5 +169,75 @@ class TechnicianJobController extends Controller
 
         return redirect()->back()
             ->with('success', "Service job status updated to " . ucfirst(str_replace('_', ' ', $validated['status'])) . ".");
+    }
+
+    /**
+     * Display the diagnosis and estimate workbench for the assigned technician.
+     */
+    public function diagnose(string $reference, Request $request): Response
+    {
+        $user = $request->user();
+
+        $job = ServiceJob::where('reference', $reference)
+            ->with([
+                'customer:id,name,email,phone',
+                'intake:id,service_job_id,physical_condition_notes,accessories_verified,intake_photos,disclosed_fee_kobo,policy_text_snapshot,consent_method,created_at',
+                'diagnosis.technician:id,name',
+                'estimates.items',
+                'estimates.createdBy:id,name',
+            ])
+            ->firstOrFail();
+
+        if ($job->assigned_technician_id !== $user->id && !$user->isOwner()) {
+            abort(403, 'Unauthorized access: You are not assigned to this service job.');
+        }
+
+        return Inertia::render('Admin/Technician/Diagnose', [
+            'job' => $job,
+            'diagnosticStatuses' => ServiceJobDiagnosis::STATUSES,
+        ]);
+    }
+
+    /**
+     * Begin the diagnostic bench process.
+     */
+    public function startDiagnosisAction(string $reference, Request $request, ServiceDiagnosisService $diagnosisService): RedirectResponse
+    {
+        $user = $request->user();
+        $job = ServiceJob::where('reference', $reference)->firstOrFail();
+
+        $diagnosisService->startDiagnosis($job, $user);
+
+        return redirect()->back()->with('success', 'Diagnostic bench examination commenced.');
+    }
+
+    /**
+     * Save structured diagnostic findings.
+     */
+    public function saveFindingsAction(string $reference, SaveDiagnosticFindingsRequest $request, ServiceDiagnosisService $diagnosisService): RedirectResponse
+    {
+        $user = $request->user();
+        $job = ServiceJob::where('reference', $reference)->firstOrFail();
+
+        $diagnosisService->saveFindings($job, $request->validated(), $user);
+
+        return redirect()->back()->with('success', 'Diagnostic findings saved successfully.');
+    }
+
+    /**
+     * Create draft repair estimate (initial or supplementary).
+     */
+    public function draftEstimateAction(string $reference, CreateServiceEstimateRequest $request, ServiceEstimateService $estimateService): RedirectResponse
+    {
+        $user = $request->user();
+        $job = ServiceJob::where('reference', $reference)->firstOrFail();
+
+        if ($job->assigned_technician_id !== $user->id && !$user->isOwner() && !$user->isSales()) {
+            abort(403, 'Unauthorized: You cannot draft an estimate for this service job.');
+        }
+
+        $estimate = $estimateService->createDraftEstimate($job, $request->validated(), $user);
+
+        return redirect()->back()->with('success', "Draft estimate v{$estimate->version} created successfully.");
     }
 }

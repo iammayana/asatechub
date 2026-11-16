@@ -40,6 +40,7 @@
 @import "./components/tables.css";
 @import "./components/modals.css";
 @import "./components/notifications.css";
+@import "./components/estimates.css";
 
 /* 8. Pages */
 @import "./pages/storefront.css";

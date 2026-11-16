@@ -1,0 +1,343 @@
+/**
+ * ASATECHUB — Service Estimates & Diagnostics Stylesheet
+ * Governing Spec: AGENTS.md §11 (Modular Vanilla CSS Architecture)
+ * Companion: SERVICE-PAYMENTS-SPEC.md
+ */
+
+/* Diagnostic Workbench Layout */
+.diagnose-page-container {
+    max-width: var(--container-max);
+    margin: 0 auto;
+    padding: var(--space-4) var(--space-3);
+    width: 100%;
+    box-sizing: border-box;
+    min-width: 0;
+}
+
+@media (max-width: 640px) {
+    .diagnose-page-container {
+        padding: var(--space-3) var(--space-2);
+    }
+}
+
+.diagnose-overview-card {
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    padding: 16px 20px;
+    margin-bottom: 20px;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+@media (max-width: 640px) {
+    .diagnose-overview-card {
+        padding: 12px;
+    }
+}
+
+.diagnose-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+    min-width: 0;
+    width: 100%;
+}
+
+.diagnose-grid > div {
+    min-width: 0;
+    max-width: 100%;
+}
+
+@media (min-width: 1024px) {
+    .diagnose-grid {
+        grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    }
+}
+
+/* Diagnostic Findings & Bench Notes */
+.bench-notes-card,
+.estimate-builder-card {
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    padding: var(--space-4);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+@media (max-width: 640px) {
+    .bench-notes-card,
+    .estimate-builder-card {
+        padding: var(--space-3);
+    }
+}
+
+.estimate-form-row {
+    margin-top: 16px;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+    min-width: 0;
+}
+
+@media (min-width: 640px) {
+    .estimate-form-row {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+.bench-private-notice {
+    background-color: #FFFBEB;
+    border: 1px solid #FDE68A;
+    border-radius: var(--radius-sm);
+    padding: var(--space-2) var(--space-3);
+    font-size: 13px;
+    color: #92400E;
+    margin-bottom: var(--space-3);
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    word-break: break-word;
+}
+
+.customer-summary-notice {
+    background-color: #EFF6FF;
+    border: 1px solid #BFDBFE;
+    border-radius: var(--radius-sm);
+    padding: var(--space-2) var(--space-3);
+    font-size: 13px;
+    color: #1E40AF;
+    margin-bottom: var(--space-3);
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    word-break: break-word;
+}
+
+/* Estimate Builder Form */
+.estimate-builder-card {
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    padding: var(--space-4);
+}
+
+.estimate-items-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: var(--space-3) 0;
+    font-size: 14px;
+}
+
+.estimate-items-table th,
+.estimate-items-table td {
+    padding: var(--space-2) var(--space-3);
+    text-align: left;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.estimate-items-table th {
+    background-color: var(--color-surface-alt);
+    font-weight: 600;
+    color: var(--color-muted);
+}
+
+.estimate-items-table td input,
+.estimate-items-table td select {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    min-height: var(--touch-target-min);
+}
+
+.estimate-items-table .absorbed-row {
+    background-color: #F0FDF4;
+    color: #166534;
+}
+
+.estimate-subtotal-box {
+    background-color: var(--color-surface-alt);
+    border-radius: var(--radius-sm);
+    padding: var(--space-3);
+    margin-top: var(--space-3);
+}
+
+.estimate-subtotal-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 14px;
+    padding: 4px 0;
+    color: var(--color-muted);
+}
+
+.estimate-subtotal-row.total {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--color-blue);
+    border-top: 1px solid var(--color-border);
+    padding-top: var(--space-2);
+    margin-top: var(--space-1);
+}
+
+/* Customer Estimate Review Portal */
+.customer-review-container {
+    max-width: 800px;
+    margin: 0 auto;
+    padding: var(--space-4) var(--space-3);
+}
+
+.customer-review-header {
+    background-color: var(--color-navy);
+    color: var(--color-surface);
+    border-radius: var(--radius-md) var(--radius-md) 0 0;
+    padding: var(--space-4);
+    text-align: center;
+}
+
+.customer-review-header h1 {
+    font-size: 22px;
+    margin: 0;
+    color: var(--color-surface);
+}
+
+.customer-review-body {
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-top: none;
+    border-radius: 0 0 var(--radius-md) var(--radius-md);
+    padding: var(--space-4);
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+}
+
+.customer-absorbed-pill {
+    display: inline-flex;
+    align-items: center;
+    background-color: #DCFCE7;
+    color: #15803D;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 12px;
+    margin-left: var(--space-2);
+}
+
+.customer-review-actions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    margin-top: var(--space-4);
+}
+
+@media (min-width: 640px) {
+    .customer-review-actions {
+        flex-direction: row;
+        justify-content: flex-end;
+    }
+}
+
+.btn-approve-estimate {
+    background-color: var(--color-blue);
+    color: var(--color-surface);
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 12px 24px;
+    font-weight: 600;
+    font-size: 15px;
+    min-height: var(--touch-target-min);
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.btn-approve-estimate:hover {
+    background-color: #05267A;
+}
+
+.btn-approve-estimate:focus-visible,
+.btn-decline-estimate:focus-visible,
+.estimate-items-table input:focus-visible,
+.estimate-items-table select:focus-visible,
+.modal-estimate-form input:focus-visible,
+.modal-estimate-form textarea:focus-visible {
+    outline: 2px solid var(--color-cyan);
+    outline-offset: 2px;
+}
+
+.btn-decline-estimate {
+    background-color: transparent;
+    color: var(--color-danger);
+    border: 1px solid var(--color-danger);
+    border-radius: var(--radius-sm);
+    padding: 12px 24px;
+    font-weight: 600;
+    font-size: 15px;
+    min-height: var(--touch-target-min);
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.btn-decline-estimate:hover {
+    background-color: #FEF2F2;
+}
+
+/* Post-Decision Status Boxes */
+.decision-status-box {
+    border-radius: var(--radius-md);
+    padding: var(--space-4);
+    margin: var(--space-4) 0;
+    text-align: center;
+}
+
+.decision-status-box.approved {
+    background-color: #F0FDF4;
+    border: 1px solid #BBF7D0;
+    color: #166534;
+}
+
+.decision-status-box.declined {
+    background-color: #FEF2F2;
+    border: 1px solid #FECACA;
+    color: #991B1B;
+}
+
+.fee-obligation-notice {
+    background-color: #FFFBEB;
+    border: 1px solid #FDE68A;
+    border-radius: var(--radius-sm);
+    padding: var(--space-3);
+    margin-top: var(--space-3);
+    font-size: 14px;
+    color: #92400E;
+    text-align: left;
+}
+
+/* Modal Form Styles */
+.modal-estimate-form label {
+    display: block;
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--color-ink);
+    margin-bottom: 4px;
+}
+
+.modal-estimate-form textarea,
+.modal-estimate-form input {
+    width: 100%;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    padding: 8px 12px;
+    font-size: 14px;
+    min-height: var(--touch-target-min);
+    margin-bottom: var(--space-3);
+}
