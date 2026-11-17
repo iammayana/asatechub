@@ -149,6 +149,65 @@ class ServiceJob extends Model
         return $this->hasMany(ServiceJobStatusHistory::class, 'service_job_id')->orderBy('id', 'asc');
     }
 
+    public function parts(): HasMany
+    {
+        return $this->hasMany(ServiceJobPart::class, 'service_job_id')->orderBy('id', 'asc');
+    }
+
+    public function partMovements(): HasMany
+    {
+        return $this->hasMany(WorkshopPartMovement::class, 'service_job_id')->orderBy('id', 'asc');
+    }
+
+    public function transfers(): HasMany
+    {
+        return $this->hasMany(RetailToWorkshopTransfer::class, 'service_job_id')->orderBy('id', 'asc');
+    }
+
+    public function isAwaitingParts(): bool
+    {
+        return $this->status === self::STATUS_AWAITING_PARTS;
+    }
+
+    public function isInRepair(): bool
+    {
+        return $this->status === self::STATUS_IN_REPAIR;
+    }
+
+    /**
+     * Check if job has required parts still pending fulfillment (needed or ordered).
+     */
+    public function hasUnsatisfiedParts(): bool
+    {
+        return $this->parts()
+            ->whereIn('status', [ServiceJobPart::STATUS_NEEDED, ServiceJobPart::STATUS_ORDERED])
+            ->exists();
+    }
+
+    /**
+     * Check if all non-removed required parts are ready (allocated, received, or fitted).
+     */
+    public function areAllRequiredPartsReady(): bool
+    {
+        $nonRemovedCount = $this->parts()
+            ->where('status', '!=', ServiceJobPart::STATUS_REMOVED)
+            ->count();
+
+        if ($nonRemovedCount === 0) {
+            return true;
+        }
+
+        $readyCount = $this->parts()
+            ->whereIn('status', [
+                ServiceJobPart::STATUS_ALLOCATED,
+                ServiceJobPart::STATUS_RECEIVED,
+                ServiceJobPart::STATUS_FITTED,
+            ])
+            ->count();
+
+        return $readyCount === $nonRemovedCount;
+    }
+
     public function scopeForTechnician(Builder $query, int $technicianId): Builder
     {
         return $query->where('assigned_technician_id', $technicianId);

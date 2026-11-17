@@ -119,4 +119,19 @@ class User extends Authenticatable
             return true;
         });
     }
+
+    public function assignedServiceJobs(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(ServiceJob::class, 'assigned_technician_id');
+    }
+
+    public function requestedJobParts(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(ServiceJobPart::class, 'requested_by_id');
+    }
+
+    public function workshopPartMovements(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(WorkshopPartMovement::class, 'staff_id');
+    }
 }

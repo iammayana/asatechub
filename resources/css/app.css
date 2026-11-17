@@ -41,6 +41,7 @@
 @import "./components/modals.css";
 @import "./components/notifications.css";
 @import "./components/estimates.css";
+@import "./components/workshop_parts.css";
 
 /* 8. Pages */
 @import "./pages/storefront.css";

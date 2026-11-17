@@ -74,6 +74,26 @@ class StockAlert extends Model
         return $query->where('status', self::STATUS_RESOLVED);
     }
 
+    public function scopeShopProducts($query)
+    {
+        return $query->where('kind', self::KIND_SHOP_PRODUCT);
+    }
+
+    public function scopeStockedParts($query)
+    {
+        return $query->where('kind', self::KIND_STOCKED_PART);
+    }
+
+    public function isShopProduct(): bool
+    {
+        return $this->kind === self::KIND_SHOP_PRODUCT;
+    }
+
+    public function isStockedPart(): bool
+    {
+        return $this->kind === self::KIND_STOCKED_PART;
+    }
+
     public function isOpen(): bool
     {
         return in_array($this->status, [self::STATUS_NEW, self::STATUS_ACKNOWLEDGED], true);

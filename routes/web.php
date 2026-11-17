@@ -27,6 +27,10 @@ use App\Http\Controllers\Admin\ServiceManagementController;
 use App\Http\Controllers\Admin\ServiceEstimateController;
 use App\Http\Controllers\Admin\ServiceFeeWaiverController;
 use App\Http\Controllers\Admin\TechnicianJobController;
+use App\Http\Controllers\Admin\WorkshopPartsController;
+use App\Http\Controllers\Admin\ServiceJobPartsController;
+use App\Http\Controllers\Admin\TechnicianJobPartsController;
+use App\Http\Controllers\Admin\RetailToWorkshopTransferController;
 use App\Http\Controllers\Customer\CustomerEstimateDecisionController;
 use App\Http\Controllers\StorefrontController;
 use Illuminate\Http\Request;
@@ -216,6 +220,25 @@ Route::middleware(['auth', 'role:owner,sales'])->group(function () {
     // Phase 3 — Stage 3.2 Service Estimates & Fee Waivers
     Route::post('/admin/services/{reference}/estimates/{estimate}/send', [ServiceEstimateController::class, 'send'])->name('admin.services.estimates.send');
     Route::post('/admin/services/{reference}/fees/{assessment}/waive', [ServiceFeeWaiverController::class, 'waive'])->name('admin.services.fees.waive');
+
+    // Phase 3 — Stage 3.3 Workshop Parts Catalog & Inventory Management
+    Route::get('/admin/workshop/parts', [WorkshopPartsController::class, 'index'])->name('admin.workshop.parts.index');
+    Route::post('/admin/workshop/parts', [WorkshopPartsController::class, 'store'])->name('admin.workshop.parts.store');
+    Route::patch('/admin/workshop/parts/{part}', [WorkshopPartsController::class, 'update'])->name('admin.workshop.parts.update');
+    Route::post('/admin/workshop/parts/{part}/threshold', [WorkshopPartsController::class, 'updateThreshold'])->name('admin.workshop.parts.threshold');
+
+    // Phase 3 — Stage 3.3 Retail-to-Workshop Stock Transfers
+    Route::get('/admin/workshop/transfers', [RetailToWorkshopTransferController::class, 'index'])->name('admin.workshop.transfers.index');
+    Route::post('/admin/workshop/transfers', [RetailToWorkshopTransferController::class, 'store'])->name('admin.workshop.transfers.store');
+    Route::post('/admin/workshop/transfers/{transfer}/approve', [RetailToWorkshopTransferController::class, 'approve'])->name('admin.workshop.transfers.approve');
+    Route::post('/admin/workshop/transfers/{transfer}/reject', [RetailToWorkshopTransferController::class, 'reject'])->name('admin.workshop.transfers.reject');
+    Route::post('/admin/workshop/transfers/{transfer}/reverse', [RetailToWorkshopTransferController::class, 'reverse'])->name('admin.workshop.transfers.reverse');
+
+    // Phase 3 — Stage 3.3 Service Job Parts Administration (Owner/Sales)
+    Route::post('/admin/services/{reference}/parts/{part}/allocate', [ServiceJobPartsController::class, 'allocateStockedPart'])->name('admin.services.parts.allocate');
+    Route::post('/admin/services/{reference}/parts/{part}/order', [ServiceJobPartsController::class, 'recordOrder'])->name('admin.services.parts.order');
+    Route::post('/admin/services/{reference}/parts/{part}/receive', [ServiceJobPartsController::class, 'recordReceipt'])->name('admin.services.parts.receive');
+    Route::post('/admin/services/{reference}/parts/{part}/remove', [ServiceJobPartsController::class, 'removePart'])->name('admin.services.parts.remove');
 });
 
 // Stage 4.4 Public Staff Invitation Onboarding Routes
@@ -248,6 +271,10 @@ Route::middleware(['auth', 'role:technician,owner'])->group(function () {
     Route::post('/admin/technician/jobs/{reference}/diagnose/start', [TechnicianJobController::class, 'startDiagnosisAction'])->name('admin.technician.jobs.diagnose.start');
     Route::post('/admin/technician/jobs/{reference}/findings', [TechnicianJobController::class, 'saveFindingsAction'])->name('admin.technician.jobs.findings');
     Route::post('/admin/technician/jobs/{reference}/estimates', [TechnicianJobController::class, 'draftEstimateAction'])->name('admin.technician.jobs.estimates.draft');
+
+    // Phase 3 — Stage 3.3 Technician Parts Requests & Fitting Actions
+    Route::post('/admin/technician/jobs/{job}/parts/request', [TechnicianJobPartsController::class, 'requestPart'])->name('admin.technician.parts.request');
+    Route::post('/admin/technician/jobs/{job}/parts/{part}/fit', [TechnicianJobPartsController::class, 'markFitted'])->name('admin.technician.parts.fit');
 });
 
 Route::middleware('auth')->group(function () {
