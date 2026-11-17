@@ -117,12 +117,18 @@ class ServiceJob extends Model
         'device_passcode_provided',
         'diagnostic_notes',
         'cancellation_reason',
+        'has_collection_hold',
+        'collection_hold_reason',
+        'collection_hold_placed_at',
+        'collection_hold_placed_by_id',
     ];
 
     protected $casts = [
         'paid_amount_kobo' => 'integer',
         'assigned_at' => 'datetime',
         'device_passcode_provided' => 'boolean',
+        'has_collection_hold' => 'boolean',
+        'collection_hold_placed_at' => 'datetime',
     ];
 
     public function customer(): BelongsTo
@@ -217,6 +223,52 @@ class ServiceJob extends Model
     public function paymentEvents(): HasMany
     {
         return $this->hasMany(ServicePaymentEvent::class, 'service_job_id')->orderBy('id', 'asc');
+    }
+
+    public function collectionCodes(): HasMany
+    {
+        return $this->hasMany(ServiceCollectionCode::class, 'service_job_id')->orderBy('id', 'desc');
+    }
+
+    public function activeCollectionCode(): HasOne
+    {
+        return $this->hasOne(ServiceCollectionCode::class, 'service_job_id')
+            ->where('status', ServiceCollectionCode::STATUS_ACTIVE)
+            ->latestOfMany();
+    }
+
+    public function handovers(): HasMany
+    {
+        return $this->hasMany(ServiceHandover::class, 'service_job_id')->orderBy('id', 'desc');
+    }
+
+    public function latestHandover(): HasOne
+    {
+        return $this->hasOne(ServiceHandover::class, 'service_job_id')->latestOfMany();
+    }
+
+    public function warranties(): HasMany
+    {
+        return $this->hasMany(ServiceWarranty::class, 'service_job_id')->orderBy('id', 'desc');
+    }
+
+    public function latestWarranty(): HasOne
+    {
+        return $this->hasOne(ServiceWarranty::class, 'service_job_id')->latestOfMany();
+    }
+
+    public function canBeHandedOver(): bool
+    {
+        return $this->status === self::STATUS_AWAITING_COLLECTION
+            && $this->isFullyPaid()
+            && $this->outstandingBalanceKobo() === 0
+            && !$this->has_collection_hold
+            && $this->receipts()->where('status', ServiceReceipt::STATUS_ISSUED)->exists();
+    }
+
+    public function hasActiveCollectionHold(): bool
+    {
+        return (bool) $this->has_collection_hold;
     }
 
     /**

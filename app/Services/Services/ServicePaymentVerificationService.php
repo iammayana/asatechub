@@ -16,6 +16,7 @@ use App\Models\ServiceReceipt;
 use App\Models\User;
 use App\Support\ReferenceGenerator;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use LogicException;
@@ -191,6 +192,9 @@ class ServicePaymentVerificationService
 
                 // Official Receipt Issuance (RCP-YYYY-XXXX) strictly upon 100% verified settlement
                 $this->issueReceipt($job, $payment, $staff, $totalApplied, $payableKobo, $excessKobo, $excessReference);
+
+                // Generate Cryptographic Collection Code (DEC-3.5-01 Option B)
+                app(ServiceCollectionCodeService::class)->generateForJob($job, $staff);
             } else {
                 // Partial Payment: Retain in 'ready' (no receipt, no collection clearance)
                 $job->financial_settlement_status = ServiceJob::SETTLEMENT_PARTIALLY_PAID;
@@ -312,8 +316,21 @@ class ServicePaymentVerificationService
         }
 
         return DB::transaction(function () use ($paymentId, $reason, $owner) {
+            // Level 1 Lock: Aggregate root locked first to eliminate deadlock cycles
+            $serviceJobId = DB::table('service_payments')->where('id', $paymentId)->value('service_job_id');
+            if (!$serviceJobId) {
+                throw new ModelNotFoundException("Payment {$paymentId} not found.");
+            }
+            $job = ServiceJob::where('id', $serviceJobId)->lockForUpdate()->firstOrFail();
+
+            if ($job->status === ServiceJob::STATUS_COMPLETED) {
+                throw ValidationException::withMessages([
+                    'payment' => 'Cannot reverse payment for a service job that has already been completed and handed over.',
+                ]);
+            }
+
+            // Level 2 Lock: Child payment record locked under parent lock
             $payment = ServicePayment::where('id', $paymentId)->lockForUpdate()->firstOrFail();
-            $job = ServiceJob::where('id', $payment->service_job_id)->lockForUpdate()->firstOrFail();
 
             if ($payment->status === ServicePayment::STATUS_REVERSED) {
                 return $job;
@@ -350,10 +367,13 @@ class ServicePaymentVerificationService
             // 5. Recalculate Job Cumulative Applied Payments and Status
             $job->recalculateSettlementStatus();
 
-            // If job was awaiting_collection, revert back to ready (block collection clearance)
-            if ($job->status === ServiceJob::STATUS_AWAITING_COLLECTION && !$job->isFullyPaid()) {
-                $job->status = ServiceJob::STATUS_READY;
-                $job->save();
+            // If job was awaiting_collection, revert back to ready and revoke active collection codes
+            if (!$job->isFullyPaid()) {
+                if ($job->status === ServiceJob::STATUS_AWAITING_COLLECTION) {
+                    $job->status = ServiceJob::STATUS_READY;
+                    $job->save();
+                }
+                app(ServiceCollectionCodeService::class)->revokeActiveCodes($job, "Payment {$payment->id} reversed by Owner: {$reason}", $owner);
             }
 
             ServicePaymentEvent::record(

@@ -88,6 +88,10 @@ Route::post('/services/{serviceJob:reference}/pay/evidence', [ServicePaymentCont
 Route::get('/services/{serviceJob:reference}/payments/{evidence}/evidence', [ServicePaymentController::class, 'downloadEvidence'])->name('services.pay.evidence.download');
 Route::get('/services/{serviceJob:reference}/receipt', [ServicePaymentController::class, 'viewReceipt'])->name('services.receipt');
 
+// Phase 3 — Stage 3.5 Customer Service Warranty Routes
+Route::get('/services/{reference}/warranty', [\App\Http\Controllers\Customer\ServiceWarrantyController::class, 'show'])->name('services.warranty');
+Route::get('/services/{reference}/warranty/pdf', [\App\Http\Controllers\Customer\ServiceWarrantyController::class, 'downloadPdf'])->name('services.warranty.pdf');
+
 Route::get('/services/{reference}', [ServiceTrackingController::class, 'show'])->name('services.show');
 
 /*
@@ -258,6 +262,14 @@ Route::middleware(['auth', 'role:owner,sales'])->group(function () {
     Route::post('/admin/services/payments/{payment}/reverse', [ServicePaymentVerificationController::class, 'reverse'])->name('admin.services.payments.reverse');
     Route::post('/admin/services/payments/{payment}/refund', [ServicePaymentVerificationController::class, 'recordExternalRefund'])->name('admin.services.payments.refund');
     Route::get('/admin/services/{serviceJob}/payments/{evidence}/evidence', [ServicePaymentVerificationController::class, 'downloadEvidence'])->name('admin.services.evidence.download');
+
+    // Phase 3 — Stage 3.5 Device Handover & Collection Counter Routes (Owner/Sales)
+    Route::get('/admin/services/{reference}/handover', [\App\Http\Controllers\Admin\ServiceHandoverController::class, 'show'])->name('admin.services.handover.show');
+    Route::post('/admin/services/{reference}/verify-code', [\App\Http\Controllers\Admin\ServiceHandoverController::class, 'verifyCode'])->name('admin.services.handover.verify-code');
+    Route::post('/admin/services/{reference}/handover', [\App\Http\Controllers\Admin\ServiceHandoverController::class, 'executeHandover'])->name('admin.services.handover.execute');
+    Route::post('/admin/services/{reference}/override-lost-code', [\App\Http\Controllers\Admin\ServiceHandoverController::class, 'overrideLostCode'])->name('admin.services.handover.override');
+    Route::post('/admin/services/{reference}/toggle-collection-hold', [\App\Http\Controllers\Admin\ServiceHandoverController::class, 'toggleHold'])->name('admin.services.handover.toggle-hold');
+    Route::post('/admin/services/{reference}/reissue-collection-code', [\App\Http\Controllers\Admin\ServiceHandoverController::class, 'reissueCode'])->name('admin.services.handover.reissue-code');
 });
 
 // Stage 4.4 Public Staff Invitation Onboarding Routes

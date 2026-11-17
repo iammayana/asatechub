@@ -31,6 +31,17 @@ interface VerifiedJob {
   has_receipt?: boolean;
   pay_url?: string;
   receipt_url?: string | null;
+  is_customer_owner?: boolean;
+  collection_code?: string | null;
+  collection_code_formatted?: string | null;
+  collection_code_expires_at?: string | null;
+  customer_email_masked?: string | null;
+  has_warranty?: boolean;
+  warranty_reference?: string | null;
+  warranty_is_active?: boolean;
+  warranty_expires_at?: string | null;
+  warranty_url?: string | null;
+  warranty_pdf_url?: string | null;
 }
 
 interface ServiceTrackProps {
@@ -296,6 +307,80 @@ export default function ServiceTrack({ initialReference, verifiedJob }: ServiceT
                         ⚠️ Evidence rejected (re-upload needed)
                       </div>
                     )}
+                  </div>
+                </div>
+              )}
+
+              {/* Stage 3.5: Collection Verification Code Card (Awaiting Collection) */}
+              {verifiedJob.status === 'awaiting_collection' && (
+                <div style={{ background: '#EFF6FF', border: '2px solid var(--color-blue)', borderRadius: '12px', padding: '20px', marginBottom: '24px' }}>
+                  {verifiedJob.is_customer_owner && verifiedJob.collection_code_formatted ? (
+                    <div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '8px' }}>
+                        <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--color-blue)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                          🔑 Your Collection Verification Code
+                        </span>
+                        {verifiedJob.collection_code_expires_at && (
+                          <span style={{ fontSize: '0.75rem', color: 'var(--color-muted)' }}>
+                            Valid until {new Date(verifiedJob.collection_code_expires_at).toLocaleDateString()}
+                          </span>
+                        )}
+                      </div>
+                      <div style={{ textAlign: 'center', padding: '16px 0' }}>
+                        <div className="collection-code-display" style={{ fontFamily: 'monospace', fontSize: '2rem', fontWeight: 800, color: 'var(--color-navy)', letterSpacing: '4px', background: '#FFFFFF', display: 'inline-block', padding: '8px 24px', borderRadius: '8px', border: '1px solid var(--color-border)' }}>
+                          {verifiedJob.collection_code_formatted}
+                        </div>
+                      </div>
+                      <p style={{ margin: '8px 0 0', fontSize: '0.85rem', color: 'var(--color-ink)', lineHeight: 1.5 }}>
+                        Please present this verification code at our counter when collecting your hardware. If you are dispatching an authorized representative, share this code with them; they will be required to present a valid government-issued photo ID at the counter.
+                      </p>
+                    </div>
+                  ) : (
+                    <div>
+                      <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--color-blue)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                        📦 Device Ready for Pickup
+                      </span>
+                      <h4 style={{ margin: '4px 0 8px', color: 'var(--color-navy)' }}>
+                        Collection Verification Code Sent via Email
+                      </h4>
+                      <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--color-ink)', lineHeight: 1.5 }}>
+                        Your single-use 6-character Collection Verification Code was dispatched to your email on file ({verifiedJob.customer_email_masked || 'your verified inbox'}). Please bring this verification code along with a valid ID to the ASATECHUB Service Center counter to collect your device.
+                      </p>
+                      <p style={{ margin: '8px 0 0', fontSize: '0.75rem', color: 'var(--color-muted)' }}>
+                        Did not receive your code? Log into your ASATECHUB account to view your code directly, or visit our pickup counter for Owner-assisted identity verification.
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Stage 3.5: Post-Repair Warranty Card (Completed) */}
+              {verifiedJob.has_warranty && verifiedJob.warranty_reference && (
+                <div style={{ background: '#F0FDF4', border: '2px solid #16A34A', borderRadius: '12px', padding: '16px 20px', marginBottom: '24px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+                    <div>
+                      <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#166534', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                        🛡️ 30-Day Repair Warranty Active
+                      </span>
+                      <h4 style={{ margin: '2px 0 0', color: 'var(--color-navy)', fontFamily: 'monospace', fontSize: '1.1rem' }}>
+                        {verifiedJob.warranty_reference}
+                      </h4>
+                      <span style={{ fontSize: '0.75rem', color: 'var(--color-muted)' }}>
+                        Coverage valid until: {verifiedJob.warranty_expires_at}
+                      </span>
+                    </div>
+                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                      {verifiedJob.warranty_url && (
+                        <Link href={verifiedJob.warranty_url} className="btn" style={{ padding: '8px 14px', background: 'var(--color-navy)', color: '#FFFFFF', borderRadius: '6px', textDecoration: 'none', fontWeight: 600, fontSize: '0.85rem' }}>
+                          View Certificate →
+                        </Link>
+                      )}
+                      {verifiedJob.warranty_pdf_url && (
+                        <a href={verifiedJob.warranty_pdf_url} className="btn" style={{ padding: '8px 14px', background: 'var(--color-surface)', color: 'var(--color-navy)', border: '1px solid var(--color-border)', borderRadius: '6px', textDecoration: 'none', fontWeight: 600, fontSize: '0.85rem' }}>
+                          Download PDF 📄
+                        </a>
+                      )}
+                    </div>
                   </div>
                 </div>
               )}

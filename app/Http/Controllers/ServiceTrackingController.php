@@ -94,6 +94,21 @@ class ServiceTrackingController extends Controller
             'created_at' => $history->created_at?->toIso8601String(),
         ]);
 
+        // Collection code security: revealed strictly to authenticated customer owner
+        $activeCode = $job->activeCollectionCode;
+        $plainCode = ($isCustomerOwner && $activeCode) ? $activeCode->decryptCode() : null;
+
+        $maskedEmail = null;
+        if ($job->customer_email && str_contains($job->customer_email, '@')) {
+            $parts = explode('@', $job->customer_email, 2);
+            $namePart = $parts[0];
+            $domainPart = $parts[1];
+            $visibleLen = min(2, strlen($namePart));
+            $maskedEmail = substr($namePart, 0, $visibleLen) . '•••@' . $domainPart;
+        }
+
+        $latestWarranty = $job->latestWarranty;
+
         return Inertia::render('Services/Track', [
             'initialReference' => $job->reference,
             'verifiedJob' => [
@@ -118,6 +133,17 @@ class ServiceTrackingController extends Controller
                 'has_receipt' => $job->latestReceipt !== null,
                 'pay_url' => route('services.pay', $job->reference),
                 'receipt_url' => $job->latestReceipt ? route('services.receipt', $job->reference) : null,
+                'is_customer_owner' => $isCustomerOwner,
+                'collection_code' => $plainCode,
+                'collection_code_formatted' => $plainCode ? \App\Models\ServiceCollectionCode::formatCode($plainCode) : null,
+                'collection_code_expires_at' => $activeCode?->expires_at?->toIso8601String(),
+                'customer_email_masked' => $maskedEmail,
+                'has_warranty' => $latestWarranty !== null,
+                'warranty_reference' => $latestWarranty?->warranty_reference,
+                'warranty_is_active' => $latestWarranty?->isActive() ?? false,
+                'warranty_expires_at' => $latestWarranty?->formattedExpiresAt(),
+                'warranty_url' => $latestWarranty ? route('services.warranty', $job->reference) : null,
+                'warranty_pdf_url' => $latestWarranty ? route('services.warranty.pdf', $job->reference) : null,
             ],
         ]);
     }
