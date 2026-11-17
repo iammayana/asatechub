@@ -54,6 +54,7 @@ class ServiceTrackingController extends Controller
 
         // Store verification token in session
         $request->session()->put("service_verified_{$job->reference}", true);
+        $request->session()->put('service_guest_auth', $job->reference);
 
         return redirect()->route('services.show', ['reference' => $job->reference]);
     }
@@ -108,6 +109,15 @@ class ServiceTrackingController extends Controller
                 'priority' => $job->priority,
                 'created_at' => $job->created_at?->toIso8601String(),
                 'status_histories' => $sanitizedHistories,
+                'paid_amount_kobo' => $job->paid_amount_kobo,
+                'payable_total_kobo' => $job->approvedEstimateTotalKobo(),
+                'outstanding_balance_kobo' => $job->outstandingBalanceKobo(),
+                'financial_settlement_status' => $job->financial_settlement_status,
+                'evidence_review_status' => $job->evidence_review_status,
+                'is_fully_paid' => $job->isFullyPaid(),
+                'has_receipt' => $job->latestReceipt !== null,
+                'pay_url' => route('services.pay', $job->reference),
+                'receipt_url' => $job->latestReceipt ? route('services.receipt', $job->reference) : null,
             ],
         ]);
     }

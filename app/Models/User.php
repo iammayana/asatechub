@@ -134,4 +134,24 @@ class User extends Authenticatable
     {
         return $this->hasMany(WorkshopPartMovement::class, 'staff_id');
     }
+
+    public function verifiedServicePayments(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(ServicePayment::class, 'staff_id');
+    }
+
+    public function claimedBankTransactions(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(BankTransactionClaim::class, 'claimed_by_id');
+    }
+
+    public function issuedServiceReceipts(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(ServiceReceipt::class, 'issued_by_id');
+    }
+
+    public function reviewedServicePaymentEvidence(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(ServicePaymentEvidence::class, 'reviewed_by_id');
+    }
 }

@@ -26,6 +26,8 @@ final class ReferenceGenerator
     public const PREFIX_REFUND = 'RFD';
     public const PREFIX_STOCK_IN = 'REC';
     public const PREFIX_STOCK_COUNT = 'STK';
+    public const PREFIX_RECEIPT = 'RCP';
+    public const PREFIX_EXCESS = 'EXC';
 
     public static function generateStockInReference(?int $year = null): string
     {
@@ -82,6 +84,68 @@ final class ReferenceGenerator
         return $reference;
     }
 
+    /**
+     * Atomically allocate the next official service receipt reference (RCP-YYYY-XXXX) using the
+     * persistent sequence counter table with pessimistic row-locking.
+     * Must be called within an active database transaction.
+     */
+    public static function allocateReceiptReference(?int $year = null): string
+    {
+        $year = $year ?? (int) date('Y');
+
+        // 1. Ensure yearly sequence row exists atomically
+        DB::table('service_receipt_sequences')->insertOrIgnore([
+            'year' => $year,
+            'last_sequence' => 0,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        // 2. Lock the persistent sequence row within the active transaction
+        $sequenceRow = DB::table('service_receipt_sequences')
+            ->where('year', $year)
+            ->lockForUpdate()
+            ->first();
+
+        $nextSeq = (int) $sequenceRow->last_sequence + 1;
+
+        // 3. Atomically advance counter
+        DB::table('service_receipt_sequences')
+            ->where('year', $year)
+            ->update([
+                'last_sequence' => $nextSeq,
+                'updated_at' => now(),
+            ]);
+
+        $reference = sprintf('%s-%04d-%04d', self::PREFIX_RECEIPT, $year, $nextSeq);
+        self::validate($reference, self::PREFIX_RECEIPT);
+
+        return $reference;
+    }
+
+    /**
+     * Allocate an excess liability reference (EXC-YYYY-XXXX).
+     */
+    public static function allocateExcessReference(?int $year = null): string
+    {
+        $year = $year ?? (int) date('Y');
+
+        $latest = DB::table('service_payments')
+            ->where('excess_reference', 'like', self::PREFIX_EXCESS . "-{$year}-%")
+            ->orderBy('excess_reference', 'desc')
+            ->value('excess_reference');
+
+        $nextSeq = 1;
+        if ($latest && preg_match('/^' . self::PREFIX_EXCESS . '-(\d{4})-(\d{4,})$/', $latest, $matches)) {
+            $nextSeq = (int) $matches[2] + 1;
+        }
+
+        $reference = sprintf('%s-%04d-%04d', self::PREFIX_EXCESS, $year, $nextSeq);
+        self::validate($reference, self::PREFIX_EXCESS);
+
+        return $reference;
+    }
+
     public static function generateOrderReference(?int $year = null): string
     {
         $year = $year ?? (int) date('Y');
@@ -108,6 +172,8 @@ final class ReferenceGenerator
             self::PREFIX_REFUND => '/^RFD-\d{4}-\d{4,}$/',
             self::PREFIX_STOCK_IN => '/^REC-\d{4}-[A-Z0-9]+$/',
             self::PREFIX_STOCK_COUNT => '/^STK-\d{4}-[A-Z0-9]+$/',
+            self::PREFIX_RECEIPT => '/^RCP-\d{4}-\d{4,}$/',
+            self::PREFIX_EXCESS => '/^EXC-\d{4}-\d{4,}$/',
             default => throw new InvalidArgumentException("Unknown reference prefix: {$expectedPrefix}"),
         };
 

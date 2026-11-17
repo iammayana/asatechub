@@ -31,7 +31,9 @@ use App\Http\Controllers\Admin\WorkshopPartsController;
 use App\Http\Controllers\Admin\ServiceJobPartsController;
 use App\Http\Controllers\Admin\TechnicianJobPartsController;
 use App\Http\Controllers\Admin\RetailToWorkshopTransferController;
+use App\Http\Controllers\Admin\ServicePaymentVerificationController;
 use App\Http\Controllers\Customer\CustomerEstimateDecisionController;
+use App\Http\Controllers\Customer\ServicePaymentController;
 use App\Http\Controllers\StorefrontController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -79,6 +81,13 @@ Route::get('/services/track', [ServiceTrackingController::class, 'lookup'])->nam
 Route::post('/services/track/lookup', [ServiceTrackingController::class, 'verify'])->middleware('throttle:5,1')->name('services.track.verify');
 Route::get('/services/estimate/{token}', [CustomerEstimateDecisionController::class, 'show'])->name('services.estimate.show');
 Route::post('/services/estimate/{token}/decide', [CustomerEstimateDecisionController::class, 'decide'])->middleware('throttle:10,1')->name('services.estimate.decide');
+
+// Phase 3 — Stage 3.4 Customer Service Payment & Receipt Routes
+Route::get('/services/{serviceJob:reference}/pay', [ServicePaymentController::class, 'pay'])->name('services.pay');
+Route::post('/services/{serviceJob:reference}/pay/evidence', [ServicePaymentController::class, 'submitEvidence'])->middleware('throttle:10,1')->name('services.pay.evidence');
+Route::get('/services/{serviceJob:reference}/payments/{evidence}/evidence', [ServicePaymentController::class, 'downloadEvidence'])->name('services.pay.evidence.download');
+Route::get('/services/{serviceJob:reference}/receipt', [ServicePaymentController::class, 'viewReceipt'])->name('services.receipt');
+
 Route::get('/services/{reference}', [ServiceTrackingController::class, 'show'])->name('services.show');
 
 /*
@@ -209,13 +218,16 @@ Route::middleware(['auth', 'role:owner,sales'])->group(function () {
         ]);
     })->name('admin.payment-verification');
 
+    // Phase 3 — Stage 3.4 Service Payments & Verification Queue (Owner/Sales)
+    Route::get('/admin/services/payments', [ServicePaymentVerificationController::class, 'index'])->name('admin.services.payments.index');
+
     // Phase 3 — Stage 3.1 Services Management Workbench
     Route::get('/admin/services', [ServiceManagementController::class, 'index'])->name('admin.services.index');
     Route::get('/admin/services/create', [ServiceManagementController::class, 'create'])->name('admin.services.create');
     Route::post('/admin/services/intake', [ServiceManagementController::class, 'intake'])->name('admin.services.intake');
-    Route::get('/admin/services/{reference}', [ServiceManagementController::class, 'show'])->name('admin.services.show');
-    Route::post('/admin/services/{reference}/assign', [ServiceManagementController::class, 'assign'])->name('admin.services.assign');
-    Route::get('/admin/services/{reference}/photos/{index}', [ServiceManagementController::class, 'photo'])->name('admin.services.photo');
+    Route::get('/admin/services/{reference}', [ServiceManagementController::class, 'show'])->where('reference', '^SRV-\d{4}-\d{4,5}$')->name('admin.services.show');
+    Route::post('/admin/services/{reference}/assign', [ServiceManagementController::class, 'assign'])->where('reference', '^SRV-\d{4}-\d{4,5}$')->name('admin.services.assign');
+    Route::get('/admin/services/{reference}/photos/{index}', [ServiceManagementController::class, 'photo'])->where('reference', '^SRV-\d{4}-\d{4,5}$')->name('admin.services.photo');
 
     // Phase 3 — Stage 3.2 Service Estimates & Fee Waivers
     Route::post('/admin/services/{reference}/estimates/{estimate}/send', [ServiceEstimateController::class, 'send'])->name('admin.services.estimates.send');
@@ -239,6 +251,13 @@ Route::middleware(['auth', 'role:owner,sales'])->group(function () {
     Route::post('/admin/services/{reference}/parts/{part}/order', [ServiceJobPartsController::class, 'recordOrder'])->name('admin.services.parts.order');
     Route::post('/admin/services/{reference}/parts/{part}/receive', [ServiceJobPartsController::class, 'recordReceipt'])->name('admin.services.parts.receive');
     Route::post('/admin/services/{reference}/parts/{part}/remove', [ServiceJobPartsController::class, 'removePart'])->name('admin.services.parts.remove');
+
+    // Phase 3 — Stage 3.4 Service Payments & Verification (Owner/Sales)
+    Route::post('/admin/services/{serviceJob}/verify-payment', [ServicePaymentVerificationController::class, 'verify'])->name('admin.services.payments.verify');
+    Route::post('/admin/services/{serviceJob}/evidence/{evidence}/reject', [ServicePaymentVerificationController::class, 'reject'])->name('admin.services.evidence.reject');
+    Route::post('/admin/services/payments/{payment}/reverse', [ServicePaymentVerificationController::class, 'reverse'])->name('admin.services.payments.reverse');
+    Route::post('/admin/services/payments/{payment}/refund', [ServicePaymentVerificationController::class, 'recordExternalRefund'])->name('admin.services.payments.refund');
+    Route::get('/admin/services/{serviceJob}/payments/{evidence}/evidence', [ServicePaymentVerificationController::class, 'downloadEvidence'])->name('admin.services.evidence.download');
 });
 
 // Stage 4.4 Public Staff Invitation Onboarding Routes

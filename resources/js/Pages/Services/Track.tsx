@@ -22,6 +22,15 @@ interface VerifiedJob {
   priority: string;
   created_at: string;
   status_histories: StatusHistoryItem[];
+  paid_amount_kobo?: number;
+  payable_total_kobo?: number;
+  outstanding_balance_kobo?: number;
+  financial_settlement_status?: string;
+  evidence_review_status?: string;
+  is_fully_paid?: boolean;
+  has_receipt?: boolean;
+  pay_url?: string;
+  receipt_url?: string | null;
 }
 
 interface ServiceTrackProps {
@@ -242,6 +251,54 @@ export default function ServiceTrack({ initialReference, verifiedJob }: ServiceT
                   })}
                 </div>
               </div>
+
+              {/* Payment Settlement & Balance Action Card */}
+              {verifiedJob.payable_total_kobo !== undefined && verifiedJob.payable_total_kobo > 0 && (
+                <div style={{ background: verifiedJob.is_fully_paid ? '#F0FDF4' : '#FFFBEB', border: `1px solid ${verifiedJob.is_fully_paid ? '#86EFAC' : '#FDE68A'}`, borderRadius: '12px', padding: '16px 20px', marginBottom: '24px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '12px' }}>
+                    <div>
+                      <span style={{ fontSize: '0.75rem', textTransform: 'uppercase', fontWeight: 700, color: verifiedJob.is_fully_paid ? '#166534' : '#92400E', letterSpacing: '0.05em' }}>
+                        Financial Settlement: {verifiedJob.financial_settlement_status?.replace(/_/g, ' ')}
+                      </span>
+                      <h3 style={{ margin: '4px 0 0', color: 'var(--color-ink)', fontSize: '1.1rem' }}>
+                        {verifiedJob.is_fully_paid ? 'Repair Liability Settled' : `Outstanding Balance: ₦${((verifiedJob.outstanding_balance_kobo || 0) / 100).toLocaleString('en-NG', { minimumFractionDigits: 2 })}`}
+                      </h3>
+                    </div>
+                    <div>
+                      {verifiedJob.has_receipt && verifiedJob.receipt_url ? (
+                        <Link href={verifiedJob.receipt_url} className="btn" style={{ padding: '8px 16px', background: 'var(--color-navy)', color: '#FFFFFF', borderRadius: '6px', textDecoration: 'none', fontWeight: 600, fontSize: '0.85rem' }}>
+                          View Official Receipt →
+                        </Link>
+                      ) : verifiedJob.pay_url ? (
+                        <Link href={verifiedJob.pay_url} className="btn" style={{ padding: '8px 16px', background: 'var(--color-blue)', color: '#FFFFFF', borderRadius: '6px', textDecoration: 'none', fontWeight: 600, fontSize: '0.85rem' }}>
+                          Pay / Upload Transfer Evidence →
+                        </Link>
+                      ) : null}
+                    </div>
+                  </div>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '8px', fontSize: '0.85rem' }}>
+                    <div>
+                      <span style={{ color: 'var(--color-muted)' }}>Approved Total:</span>{' '}
+                      <strong>₦{((verifiedJob.payable_total_kobo || 0) / 100).toLocaleString('en-NG', { minimumFractionDigits: 2 })}</strong>
+                    </div>
+                    <div>
+                      <span style={{ color: 'var(--color-muted)' }}>Verified Paid:</span>{' '}
+                      <strong style={{ color: '#16A34A' }}>₦{((verifiedJob.paid_amount_kobo || 0) / 100).toLocaleString('en-NG', { minimumFractionDigits: 2 })}</strong>
+                    </div>
+                    {verifiedJob.evidence_review_status === 'submitted' && (
+                      <div style={{ color: '#B45309', fontWeight: 600 }}>
+                        ⏳ Evidence submitted (under review)
+                      </div>
+                    )}
+                    {verifiedJob.evidence_review_status === 'rejected' && (
+                      <div style={{ color: '#DC2626', fontWeight: 600 }}>
+                        ⚠️ Evidence rejected (re-upload needed)
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
 
               {/* Device Overview */}
               <div className="service-track-meta-grid">

@@ -82,6 +82,18 @@ class ServiceJob extends Model
     public const PRIORITY_STANDARD = 'standard';
     public const PRIORITY_URGENT = 'urgent';
 
+    // Financial settlement statuses
+    public const SETTLEMENT_UNPAID = 'unpaid';
+    public const SETTLEMENT_PARTIALLY_PAID = 'partially_paid';
+    public const SETTLEMENT_FULLY_PAID = 'fully_paid';
+    public const SETTLEMENT_FULLY_PAID_WITH_EXCESS = 'fully_paid_with_excess';
+
+    // Payment evidence review statuses
+    public const EVIDENCE_NONE = 'none';
+    public const EVIDENCE_SUBMITTED = 'submitted';
+    public const EVIDENCE_APPROVED = 'approved';
+    public const EVIDENCE_REJECTED = 'rejected';
+
     protected $fillable = [
         'reference',
         'customer_id',
@@ -96,6 +108,9 @@ class ServiceJob extends Model
         'reported_fault',
         'accessories_included',
         'status',
+        'paid_amount_kobo',
+        'financial_settlement_status',
+        'evidence_review_status',
         'priority',
         'assigned_technician_id',
         'assigned_at',
@@ -105,6 +120,7 @@ class ServiceJob extends Model
     ];
 
     protected $casts = [
+        'paid_amount_kobo' => 'integer',
         'assigned_at' => 'datetime',
         'device_passcode_provided' => 'boolean',
     ];
@@ -162,6 +178,130 @@ class ServiceJob extends Model
     public function transfers(): HasMany
     {
         return $this->hasMany(RetailToWorkshopTransfer::class, 'service_job_id')->orderBy('id', 'asc');
+    }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(ServicePayment::class, 'service_job_id')->orderBy('id', 'asc');
+    }
+
+    public function verifiedPayments(): HasMany
+    {
+        return $this->hasMany(ServicePayment::class, 'service_job_id')
+            ->where('status', ServicePayment::STATUS_VERIFIED)
+            ->orderBy('id', 'asc');
+    }
+
+    public function paymentEvidence(): HasMany
+    {
+        return $this->hasMany(ServicePaymentEvidence::class, 'service_job_id')->orderBy('id', 'desc');
+    }
+
+    public function latestPaymentEvidence(): HasOne
+    {
+        return $this->hasOne(ServicePaymentEvidence::class, 'service_job_id')->where('is_latest', true);
+    }
+
+    public function receipts(): HasMany
+    {
+        return $this->hasMany(ServiceReceipt::class, 'service_job_id')->orderBy('id', 'asc');
+    }
+
+    public function latestReceipt(): HasOne
+    {
+        return $this->hasOne(ServiceReceipt::class, 'service_job_id')
+            ->where('status', ServiceReceipt::STATUS_ISSUED)
+            ->latestOfMany();
+    }
+
+    public function paymentEvents(): HasMany
+    {
+        return $this->hasMany(ServicePaymentEvent::class, 'service_job_id')->orderBy('id', 'asc');
+    }
+
+    /**
+     * Total approved repair invoice liability in kobo.
+     */
+    public function approvedEstimateTotalKobo(): int
+    {
+        $estimate = $this->currentEstimate;
+        if (!$estimate || $estimate->status !== ServiceEstimate::STATUS_APPROVED) {
+            // Also check latest estimate if approved
+            $approved = $this->estimates()->where('status', ServiceEstimate::STATUS_APPROVED)->latest('version')->first();
+            return $approved ? (int) $approved->total_payable_kobo : 0;
+        }
+
+        return (int) $estimate->total_payable_kobo;
+    }
+
+    /**
+     * Cumulative applied verified payments in kobo.
+     */
+    public function totalAppliedPaymentsKobo(): int
+    {
+        return (int) $this->payments()
+            ->where('status', ServicePayment::STATUS_VERIFIED)
+            ->sum('amount_applied_kobo');
+    }
+
+    /**
+     * Outstanding unpaid repair liability in kobo.
+     */
+    public function outstandingBalanceKobo(): int
+    {
+        return max(0, $this->approvedEstimateTotalKobo() - $this->totalAppliedPaymentsKobo());
+    }
+
+    /**
+     * Total confirmed unallocated excess customer credit in kobo.
+     */
+    public function totalExcessLiabilityKobo(): int
+    {
+        return (int) $this->payments()
+            ->where('status', ServicePayment::STATUS_VERIFIED)
+            ->where('excess_status', '!=', ServicePayment::EXCESS_NONE)
+            ->where('excess_status', '!=', ServicePayment::EXCESS_CANCELLED)
+            ->sum('excess_amount_kobo');
+    }
+
+    /**
+     * Check if job is fully settled financially.
+     */
+    public function isFullyPaid(): bool
+    {
+        return in_array($this->financial_settlement_status, [
+            self::SETTLEMENT_FULLY_PAID,
+            self::SETTLEMENT_FULLY_PAID_WITH_EXCESS,
+        ], true);
+    }
+
+    /**
+     * Recalculate settlement status based on cumulative verified applied payments.
+     */
+    public function recalculateSettlementStatus(): void
+    {
+        $payable = $this->approvedEstimateTotalKobo();
+        $applied = $this->totalAppliedPaymentsKobo();
+        $this->paid_amount_kobo = $applied;
+
+        if ($payable === 0 && $applied === 0) {
+            $this->financial_settlement_status = self::SETTLEMENT_UNPAID;
+        } elseif ($applied >= $payable && $payable > 0) {
+            $hasExcess = $this->payments()
+                ->where('status', ServicePayment::STATUS_VERIFIED)
+                ->where('excess_amount_kobo', '>', 0)
+                ->exists();
+
+            $this->financial_settlement_status = $hasExcess
+                ? self::SETTLEMENT_FULLY_PAID_WITH_EXCESS
+                : self::SETTLEMENT_FULLY_PAID;
+        } elseif ($applied > 0) {
+            $this->financial_settlement_status = self::SETTLEMENT_PARTIALLY_PAID;
+        } else {
+            $this->financial_settlement_status = self::SETTLEMENT_UNPAID;
+        }
+
+        $this->save();
     }
 
     public function isAwaitingParts(): bool

@@ -113,6 +113,19 @@ class PaymentVerificationService
                 ]);
             }
 
+            // Shared Cross-Ledger Bank Credit Claim (Prevents claiming same credit across orders and services)
+            \App\Models\BankTransactionClaim::claimCredit(
+                claimIdentifier: $approvedCreditId,
+                claimableType: 'order',
+                claimableId: $order->id,
+                reference: $order->reference,
+                receivingBank: $data['receiving_bank_name'],
+                receivingAccount: $data['receiving_account_number'],
+                bankTransactionId: $bankTxId,
+                verifiedAmountKobo: $verifiedAmountKobo,
+                claimedById: $staff->id
+            );
+
             // Create Payment Verification Record
             PaymentVerification::create([
                 'order_id' => $order->id,
