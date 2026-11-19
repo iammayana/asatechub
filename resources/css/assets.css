@@ -39,6 +39,49 @@
   color: var(--text-secondary);
 }
 
+/* Official Brand Raster Assets (Gate 4.0-B) */
+.brand-logo-link {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+  min-height: var(--touch-target-min);
+}
+
+.brand-logo-img {
+  max-height: 36px;
+  height: auto;
+  width: auto;
+  max-width: 100%;
+  display: block;
+  object-fit: contain;
+  aspect-ratio: 759 / 142;
+}
+
+@media (max-width: 360px) {
+  .brand-logo-img {
+    max-height: 28px;
+    max-width: 150px;
+  }
+}
+
+.brand-doc-logo {
+  max-height: 44px;
+  height: auto;
+  width: auto;
+  max-width: 240px;
+  display: block;
+  object-fit: contain;
+  aspect-ratio: 759 / 183;
+}
+
+@media print {
+  .brand-doc-logo {
+    max-height: 44px !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+
 /* Sample / Mockup Watermark / Badge */
 .sample-watermark {
   display: inline-block;

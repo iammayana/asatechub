@@ -94,8 +94,17 @@ export default function Receipt({ job, receipt }: Props) {
         {/* Header */}
         <div className="sp-receipt-header">
           <div>
-            <h1 className="sp-brand-name">ASATECHUB</h1>
-            <div className="sp-brand-tagline">Technology • Reliability • Customer Satisfaction</div>
+            <picture>
+              <source srcSet="/images/brand/asatechub-horizontal-with-tagline.webp" type="image/webp" />
+              <img
+                src="/images/brand/asatechub-horizontal-with-tagline.png"
+                alt="ASATECHUB — Technology • Reliability • Customer Satisfaction"
+                className="brand-doc-logo"
+                width={200}
+                height={48}
+                loading="eager"
+              />
+            </picture>
             <div style={{ fontSize: '0.8125rem', color: 'var(--color-muted)', marginTop: '0.25rem' }}>
               Kaduna State, Nigeria • asatechub.com
             </div>

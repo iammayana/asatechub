@@ -115,8 +115,18 @@ export default function StorefrontLayout({ children }: StorefrontLayoutProps) {
       {/* Main Navigation */}
       <nav className="main-nav">
         <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-          <Link href="/" className="brand-wordmark" style={{ color: 'var(--color-navy)' }}>
-            ASATECH<span style={{ color: 'var(--color-cyan)' }}>UB</span>
+          <Link href="/" className="brand-logo-link" aria-label="ASATECHUB Home">
+            <picture>
+              <source srcSet="/images/brand/asatechub-horizontal-no-tagline.webp" type="image/webp" />
+              <img
+                src="/images/brand/asatechub-horizontal-no-tagline.png"
+                alt="ASATECHUB"
+                className="brand-logo-img"
+                width={190}
+                height={36}
+                loading="eager"
+              />
+            </picture>
           </Link>
         </div>
 

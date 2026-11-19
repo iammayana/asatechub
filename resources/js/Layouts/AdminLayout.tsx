@@ -309,7 +309,8 @@ export default function AdminLayout({ children, title }: AdminLayoutProps) {
             {/* Desktop Fixed Sidebar */}
             <aside className="admin-sidebar" aria-label="Administrative navigation">
                 <div className="admin-sidebar-header">
-                    <Link href="/admin/dashboard" className="admin-sidebar-brand">
+                    {/* Gate 4.0-B: Approved Interim Visual Fallback on Midnight Navy (#050B50) surface */}
+                    <Link href="/admin/dashboard" className="admin-sidebar-brand" aria-label="ASATECHUB Administration Dashboard">
                         ASATECH<span className="brand-accent">UB</span>
                     </Link>
                     <span className="admin-sidebar-portal-tag">Staff Operations</span>

@@ -35,10 +35,19 @@ export default function Receipt({ receipt }: Props) {
         {/* Receipt Header */}
         <div className="receipt-header">
           <div className="receipt-brand">
-            <h1>ASATECH<span>UB</span></h1>
-            <p className="muted" style={{ margin: '4px 0', fontSize: '0.9rem', lineHeight: '1.4' }}>
-              Kaduna State, Nigeria<br />
-              asatechub.com
+            <picture>
+              <source srcSet="/images/brand/asatechub-horizontal-with-tagline.webp" type="image/webp" />
+              <img
+                src="/images/brand/asatechub-horizontal-with-tagline.png"
+                alt="ASATECHUB — Technology • Reliability • Customer Satisfaction"
+                className="brand-doc-logo"
+                width={200}
+                height={48}
+                loading="eager"
+              />
+            </picture>
+            <p className="muted" style={{ margin: '6px 0 0 0', fontSize: '0.85rem', lineHeight: '1.4' }}>
+              Kaduna State, Nigeria &bull; asatechub.com
             </p>
           </div>
 

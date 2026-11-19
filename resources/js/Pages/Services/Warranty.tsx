@@ -65,11 +65,19 @@ export default function Warranty({ job, warranty, handover }: WarrantyProps) {
                 <div style={{ borderBottom: '2px solid var(--color-navy)', paddingBottom: '20px', marginBottom: '24px' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '16px' }}>
                         <div>
-                            <span style={{ fontSize: '26px', fontWeight: 800, color: 'var(--color-navy)', letterSpacing: '0.5px' }}>
-                                ASATECHUB
-                            </span>
-                            <div style={{ fontSize: '12px', color: 'var(--color-muted)', marginTop: '2px' }}>
-                                Technology &bull; Reliability &bull; Customer Satisfaction &bull; Kaduna, Nigeria
+                            <picture>
+                                <source srcSet="/images/brand/asatechub-horizontal-with-tagline.webp" type="image/webp" />
+                                <img
+                                    src="/images/brand/asatechub-horizontal-with-tagline.png"
+                                    alt="ASATECHUB — Technology • Reliability • Customer Satisfaction"
+                                    className="brand-doc-logo"
+                                    width={200}
+                                    height={48}
+                                    loading="eager"
+                                />
+                            </picture>
+                            <div style={{ fontSize: '12px', color: 'var(--color-muted)', marginTop: '4px' }}>
+                                Kaduna State, Nigeria &bull; asatechub.com
                             </div>
                         </div>
                         <div style={{ textAlign: 'right' }}>

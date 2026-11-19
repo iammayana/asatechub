@@ -12,9 +12,14 @@
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width: 600px; background-color: #FFFFFF; border-radius: 12px; border: 1px solid #E2E8F0; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);">
                     <!-- Brand Header -->
                     <tr>
-                        <td style="background-color: #050B50; padding: 28px 32px; text-align: left;">
-                            <h1 style="margin: 0; color: #FFFFFF; font-size: 24px; font-weight: 700; letter-spacing: -0.5px;">ASATECHUB</h1>
-                            <p style="margin: 4px 0 0 0; color: #00C8F8; font-size: 13px; font-weight: 500;">Technology • Reliability • Customer Satisfaction</p>
+                        <td style="background-color: #FFFFFF; padding: 0; text-align: center; border-bottom: 1px solid #E2E8F0;">
+                            <img src="{{ url('/images/brand/asatechub-email-header-600.png') }}" alt="ASATECHUB — Technology • Reliability • Customer Satisfaction" width="600" height="140" style="display: block; width: 100%; max-width: 600px; height: auto; border: 0; outline: none; margin: 0 auto;" />
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="background-color: #050B50; padding: 12px 32px; text-align: left;">
+                            <span style="color: #FFFFFF; font-size: 13px; font-weight: 700; letter-spacing: 0.5px;">ASATECH<span style="color: #00C8F8;">UB</span></span>
+                            <span style="color: #94A3B8; font-size: 12px; margin-left: 8px;">&bull; Official Staff Invitation</span>
                         </td>
                     </tr>
                     <!-- Main Content -->

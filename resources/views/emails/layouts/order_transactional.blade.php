@@ -133,16 +133,22 @@
 <body style="margin: 0; padding: 24px 0; background-color: #F8FAFC;">
     <center>
         <table class="email-container" cellpadding="0" cellspacing="0" border="0" style="width: 100%; max-width: 600px; margin: 0 auto; text-align: left;">
-            <!-- Header -->
+            <!-- Brand Banner Header -->
             <tr>
-                <td class="header" style="background-color: #050B50; padding: 24px 32px; border-top-left-radius: 12px; border-top-right-radius: 12px;">
+                <td style="background-color: #FFFFFF; border-top-left-radius: 12px; border-top-right-radius: 12px; border: 1px solid #E2E8F0; border-bottom: none; overflow: hidden; padding: 0; text-align: center;">
+                    <img src="{{ url('/images/brand/asatechub-email-header-600.png') }}" alt="ASATECHUB — Technology • Reliability • Customer Satisfaction" width="600" height="140" style="display: block; width: 100%; max-width: 600px; height: auto; border: 0; outline: none; margin: 0 auto;" />
+                </td>
+            </tr>
+            <!-- Order Reference Bar -->
+            <tr>
+                <td style="background-color: #050B50; padding: 12px 32px; color: #FFFFFF; font-size: 13px;">
                     <table width="100%" cellpadding="0" cellspacing="0" border="0">
                         <tr>
                             <td>
-                                <span class="brand-title" style="color: #FFFFFF; font-size: 22px; font-weight: 900; letter-spacing: -0.5px;">ASATECH<span class="brand-accent" style="color: #00C8F8;">UB</span></span>
+                                <strong style="color: #00C8F8; letter-spacing: 0.5px;">ASATECHUB</strong> &bull; <span style="color: #CBD5E1;">Kaduna State, Nigeria</span>
                             </td>
-                            <td align="right" style="color: #94A3B8; font-size: 12px; font-weight: 600;">
-                                Reference: <strong style="color: #FFFFFF;">{{ $order->reference }}</strong>
+                            <td align="right" style="color: #94A3B8; font-size: 12px;">
+                                Order Reference: <strong style="color: #FFFFFF; font-family: monospace; font-size: 13px;">{{ $order->reference }}</strong>
                             </td>
                         </tr>
                     </table>
