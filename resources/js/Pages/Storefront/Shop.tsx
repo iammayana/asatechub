@@ -15,6 +15,9 @@ interface ProductItem {
   compare_at_price_naira: string | null;
   stock_badge: 'in_stock' | 'low_stock' | 'out_of_stock';
   is_available: boolean;
+  is_featured?: boolean;
+  primary_image_url?: string | null;
+  primary_image_alt?: string | null;
 }
 
 interface CategoryItem {
@@ -54,6 +57,35 @@ const CATEGORY_ICONS: Record<string, string> = {
   accessories: '⌨️',
   equipment: '🔌',
 };
+
+function ProductCardThumb({ product }: { product: ProductItem }) {
+  const [imgError, setImgError] = React.useState(false);
+  const hasImage = Boolean(product.primary_image_url) && !imgError;
+
+  return (
+    <div className={`product-thumb ${!hasImage ? 'product-thumb-fallback' : ''}`}>
+      {hasImage ? (
+        <img
+          src={product.primary_image_url!}
+          alt={product.primary_image_alt || product.name}
+          className="product-thumb-img"
+          loading="lazy"
+          onError={() => setImgError(true)}
+        />
+      ) : (
+        <div className="product-fallback-content">
+          <span className="product-fallback-icon" aria-hidden="true">
+            {CATEGORY_ICONS[product.category_slug] ?? '💻'}
+          </span>
+          <span className="product-fallback-label">Photo coming soon</span>
+        </div>
+      )}
+      {product.is_featured && (
+        <span className="badge-featured-pill">Featured</span>
+      )}
+    </div>
+  );
+}
 
 export default function Shop({ categories, products, filters }: ShopProps) {
   const [searchTerm, setSearchTerm] = useState(filters.search || '');
@@ -181,9 +213,7 @@ export default function Shop({ categories, products, filters }: ShopProps) {
               {products.data.map(product => (
                 <div key={product.id} className="product-card">
                   <div>
-                    <div className="product-thumb">
-                      {CATEGORY_ICONS[product.category_slug] ?? '💻'}
-                    </div>
+                    <ProductCardThumb product={product} />
 
                     <div className="product-info">
                       <div className="product-brand">{product.brand}</div>

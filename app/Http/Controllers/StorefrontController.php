@@ -9,6 +9,7 @@ use App\Models\Inventory;
 use App\Models\LaunchSetting;
 use App\Models\Product;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -24,7 +25,9 @@ class StorefrontController extends Controller
             ->get(['id', 'name', 'slug', 'description']);
 
         $featuredProducts = Product::where('is_published', true)
-            ->with(['inventory', 'category'])
+            ->where('is_archived', false)
+            ->with(['inventory', 'category', 'primaryImage'])
+            ->orderBy('is_featured', 'desc')
             ->orderBy('id', 'asc')
             ->limit(8)
             ->get()
@@ -51,7 +54,8 @@ class StorefrontController extends Controller
             ->get(['id', 'name', 'slug']);
 
         $query = Product::where('is_published', true)
-            ->with(['inventory', 'category']);
+            ->where('is_archived', false)
+            ->with(['inventory', 'category', 'primaryImage']);
 
         if (!empty($selectedCategory)) {
             $query->whereHas('category', function ($q) use ($selectedCategory) {
@@ -68,10 +72,11 @@ class StorefrontController extends Controller
         }
 
         match ($sort) {
-            'price_low' => $query->orderBy('base_price_kobo', 'asc'),
-            'price_high' => $query->orderBy('base_price_kobo', 'desc'),
+            'price_low' => $query->orderBy('base_price_kobo', 'asc')->orderBy('id', 'asc'),
+            'price_high' => $query->orderBy('base_price_kobo', 'desc')->orderBy('id', 'asc'),
             'newest' => $query->orderBy('id', 'desc'),
-            default => $query->orderBy('id', 'asc'),
+            'featured' => $query->orderBy('is_featured', 'desc')->orderBy('id', 'asc'),
+            default => $query->orderBy('is_featured', 'desc')->orderBy('id', 'asc'),
         };
 
         $products = $query->paginate(12)->withQueryString()->through(
@@ -97,7 +102,13 @@ class StorefrontController extends Controller
     {
         $product = Product::where('slug', $slug)
             ->where('is_published', true)
-            ->with(['inventory', 'category'])
+            ->where('is_archived', false)
+            ->with([
+                'inventory',
+                'category',
+                'images' => fn($q) => $q->orderBy('display_order', 'asc')->orderBy('id', 'asc'),
+                'primaryImage',
+            ])
             ->firstOrFail();
 
         $inv = $product->inventory;
@@ -107,6 +118,22 @@ class StorefrontController extends Controller
             $available <= ($inv->low_stock_threshold ?? 3) => 'low_stock',
             default => 'in_stock',
         };
+
+        $galleryImages = $product->images->map(function ($img) {
+            return [
+                'id' => $img->id,
+                'image_url' => Storage::disk('public')->url($img->image_path),
+                'alt_text' => $img->alt_text ?: '',
+                'is_primary' => (bool) $img->is_primary,
+                'display_order' => (int) $img->display_order,
+            ];
+        })->values()->all();
+
+        $primaryImageUrl = $product->primaryImage
+            ? Storage::disk('public')->url($product->primaryImage->image_path)
+            : ($galleryImages[0]['image_url'] ?? null);
+
+        $primaryImageAlt = $product->primaryImage?->alt_text ?: $product->name;
 
         return Inertia::render('Storefront/ProductDetail', [
             'product' => [
@@ -123,6 +150,10 @@ class StorefrontController extends Controller
                 'compare_at_price_naira' => $product->compare_at_price_kobo ? number_format($product->compare_at_price_kobo / 100, 2) : null,
                 'stock_badge' => $stockBadge,
                 'is_available' => $available > 0,
+                'is_featured' => (bool) $product->is_featured,
+                'primary_image_url' => $primaryImageUrl,
+                'primary_image_alt' => $primaryImageAlt,
+                'images' => $galleryImages,
             ],
             'bankConfigured' => LaunchSetting::areBankDetailsConfigured(),
         ]);
@@ -144,6 +175,13 @@ class StorefrontController extends Controller
             default => 'in_stock',
         };
 
+        $primaryImageUrl = null;
+        $primaryImageAlt = null;
+        if ($p->primaryImage) {
+            $primaryImageUrl = Storage::disk('public')->url($p->primaryImage->image_path);
+            $primaryImageAlt = $p->primaryImage->alt_text ?: $p->name;
+        }
+
         return [
             'id' => $p->id,
             'name' => $p->name,
@@ -157,6 +195,9 @@ class StorefrontController extends Controller
             'compare_at_price_naira' => $p->compare_at_price_kobo ? number_format($p->compare_at_price_kobo / 100, 2) : null,
             'stock_badge' => $stockBadge,
             'is_available' => $available > 0,
+            'is_featured' => (bool) $p->is_featured,
+            'primary_image_url' => $primaryImageUrl,
+            'primary_image_alt' => $primaryImageAlt,
         ];
     }
 }
