@@ -98,58 +98,69 @@ export default function StorefrontLayout({ children }: StorefrontLayoutProps) {
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', backgroundColor: 'var(--color-surface-alt)' }}>
-      {/* Topbar */}
-      <header className="topbar">
-        <div>
-          <span style={{ fontWeight: 700 }}>Technology • Reliability • Customer Satisfaction</span>
-          <span style={{ margin: '0 8px', opacity: 0.6 }}>|</span>
-          <span style={{ color: '#CBD5E1' }}>Kaduna State, Nigeria</span>
-        </div>
-        <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-          <span className="badge" style={{ background: 'rgba(0, 200, 248, 0.2)', color: 'var(--color-cyan)' }}>
-            Manual Bank Transfer v1.0
-          </span>
-        </div>
-      </header>
-
       {/* Main Navigation */}
-      <nav className="main-nav">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-          <Link href="/" className="brand-logo-link" aria-label="ASATECHUB Home">
-            <picture>
-              <source srcSet="/images/brand/asatechub-horizontal-no-tagline.webp" type="image/webp" />
-              <img
-                src="/images/brand/asatechub-horizontal-no-tagline.png"
-                alt="ASATECHUB"
-                className="brand-logo-img"
-                width={190}
-                height={36}
-                loading="eager"
-              />
-            </picture>
-          </Link>
+      <nav className="main-nav" aria-label="Main Navigation">
+        <div className="main-nav-container">
+          <div className="nav-brand">
+            <Link href="/" className="brand-logo-link" aria-label="ASATECHUB Home">
+              <picture>
+                <source srcSet="/images/brand/asatechub-horizontal-no-tagline.webp" type="image/webp" />
+                <img
+                  src="/images/brand/asatechub-horizontal-no-tagline.png"
+                  alt="ASATECHUB"
+                  className="brand-logo-img"
+                  width={190}
+                  height={36}
+                  loading="eager"
+                />
+              </picture>
+            </Link>
+          </div>
+
+          <div className="nav-links">
+            <Link href="/" className="nav-link">Home</Link>
+            <Link href="/shop" className="nav-link">Shop Catalog</Link>
+            <Link href="/orders/track" className="nav-link">Track Order</Link>
+            <Link href="/shop?category=laptops" className="nav-link">Laptops</Link>
+            <Link href="/shop?category=printers" className="nav-link">Printers</Link>
+            <Link href="/login" className="nav-link" style={{ color: 'var(--color-muted)' }}>Staff Login</Link>
+          </div>
+
+          <div className="nav-actions">
+            <button
+              type="button"
+              className="nav-cart-btn"
+              onClick={() => setDrawerOpen(true)}
+              aria-label={`View cart with ${totalCartCount} items`}
+            >
+              <span>🛒 Cart</span>
+              {totalCartCount > 0 && <span className="nav-cart-count">{totalCartCount}</span>}
+            </button>
+
+            <button
+              type="button"
+              className="nav-mobile-toggle"
+              onClick={() => setMobileMenuOpen(prev => !prev)}
+              aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+              aria-expanded={mobileMenuOpen}
+              aria-controls="mobile-nav-menu"
+            >
+              <span aria-hidden="true">{mobileMenuOpen ? '✕' : '☰'}</span>
+            </button>
+          </div>
         </div>
 
-        <div className="nav-links" style={{ display: mobileMenuOpen ? 'flex' : undefined }}>
-          <Link href="/" className="nav-link">Home</Link>
-          <Link href="/shop" className="nav-link">Shop Catalog</Link>
-          <Link href="/orders/track" className="nav-link">Track Order</Link>
-          <Link href="/shop?category=laptops" className="nav-link">Laptops</Link>
-          <Link href="/shop?category=printers" className="nav-link">Printers</Link>
-          <Link href="/login" className="nav-link" style={{ color: 'var(--color-muted)' }}>Staff Login</Link>
-        </div>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <button
-            type="button"
-            className="nav-cart-btn"
-            onClick={() => setDrawerOpen(true)}
-            aria-label={`View cart with ${totalCartCount} items`}
-          >
-            <span>🛒 Cart</span>
-            {totalCartCount > 0 && <span className="nav-cart-count">{totalCartCount}</span>}
-          </button>
-        </div>
+        {/* Mobile Navigation Drawer / Dropdown */}
+        {mobileMenuOpen && (
+          <div id="mobile-nav-menu" className="mobile-nav-drawer" role="navigation" aria-label="Mobile Navigation">
+            <Link href="/" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>Home</Link>
+            <Link href="/shop" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>Shop Catalog</Link>
+            <Link href="/orders/track" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>Track Order</Link>
+            <Link href="/shop?category=laptops" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>Laptops</Link>
+            <Link href="/shop?category=printers" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>Printers</Link>
+            <Link href="/login" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)} style={{ color: 'var(--color-muted)' }}>Staff Login</Link>
+          </div>
+        )}
       </nav>
 
       {/* Flash Messages */}
@@ -294,8 +305,20 @@ export default function StorefrontLayout({ children }: StorefrontLayoutProps) {
         <div className="storefront-container" style={{ padding: 0 }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '32px', marginBottom: '32px' }}>
             <div>
-              <div className="brand-wordmark" style={{ color: 'var(--color-navy)', fontSize: '1.75rem', marginBottom: '8px' }}>
-                ASATECH<span style={{ color: 'var(--color-cyan)' }}>UB</span>
+              <div className="footer-brand-logo-container" style={{ marginBottom: '12px' }}>
+                <Link href="/" className="brand-logo-link" aria-label="ASATECHUB Home">
+                  <picture>
+                    <source srcSet="/images/brand/asatechub-horizontal-no-tagline.webp" type="image/webp" />
+                    <img
+                      src="/images/brand/asatechub-horizontal-no-tagline.png"
+                      alt="ASATECHUB"
+                      className="brand-logo-img"
+                      width={190}
+                      height={36}
+                      loading="eager"
+                    />
+                  </picture>
+                </Link>
               </div>
               <p style={{ color: 'var(--color-muted)', fontSize: '14px', lineHeight: 1.5, margin: 0 }}>
                 Your Partner for Computer Products and ICT Solutions in Kaduna State, Nigeria. Quality equipment, genuine components, and honest technical service.
