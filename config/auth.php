@@ -114,4 +114,20 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Product Collection Code Verification Keyring (HMAC-SHA-256)
+    |--------------------------------------------------------------------------
+    | Dedicated, isolated cryptographic secrets for customer collection codes.
+    | NEVER fall back to APP_KEY. Missing, empty, or unknown key versions must
+    | cause all collection-code generation and verification to fail closed.
+    */
+
+    'collection_code_secrets' => array_filter([
+        1 => env('COLLECTION_CODE_SECRET_V1', env('COLLECTION_CODE_SECRET')),
+        2 => env('COLLECTION_CODE_SECRET_V2'),
+    ], fn($secret) => !empty($secret) && is_string($secret) && strlen($secret) >= 32),
+
+    'current_collection_key_version' => (int) env('COLLECTION_KEY_VERSION', 1),
+
 ];

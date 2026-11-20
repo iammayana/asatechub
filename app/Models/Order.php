@@ -78,8 +78,13 @@ class Order extends Model
         'cancellation_requested_at',
         'collection_verification_method',
         'collection_code',
+        'courier_name',
+        'courier_tracking_reference',
         'expires_at',
         'paid_at',
+        'dispatched_at',
+        'delivered_at',
+        'collected_at',
         'cancelled_at',
         'cancellation_reason',
         'internal_notes',
@@ -107,6 +112,9 @@ class Order extends Model
         'cancellation_requested' => 'boolean',
         'expires_at' => 'datetime',
         'paid_at' => 'datetime',
+        'dispatched_at' => 'datetime',
+        'delivered_at' => 'datetime',
+        'collected_at' => 'datetime',
         'cancelled_at' => 'datetime',
         'delayed_at' => 'datetime',
         'delay_new_eta' => 'datetime',
@@ -128,6 +136,11 @@ class Order extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
     }
 
     public function items(): HasMany
@@ -158,6 +171,26 @@ class Order extends Model
     public function notifications(): HasMany
     {
         return $this->hasMany(OrderNotification::class)->orderBy('created_at', 'desc');
+    }
+
+    public function collectionCodes(): HasMany
+    {
+        return $this->hasMany(OrderCollectionCode::class)->orderBy('created_at', 'desc');
+    }
+
+    public function activeCollectionCode(): HasOne
+    {
+        return $this->hasOne(OrderCollectionCode::class)->where('status', 'active');
+    }
+
+    public function handover(): HasOne
+    {
+        return $this->hasOne(OrderHandover::class);
+    }
+
+    public function handovers(): HasMany
+    {
+        return $this->hasMany(OrderHandover::class)->orderBy('created_at', 'desc');
     }
 
     public function getSubtotalMoneyAttribute(): Money
@@ -193,6 +226,61 @@ class Order extends Model
     public function canRequestCancellation(): bool
     {
         return $this->payment_status === self::PAYMENT_VERIFICATION_PENDING && !$this->cancellation_requested;
+    }
+
+    public function isReadyForCollection(): bool
+    {
+        return $this->fulfilment_status === self::FULFILMENT_READY_FOR_COLLECTION;
+    }
+
+    public function isShipped(): bool
+    {
+        return $this->fulfilment_status === self::FULFILMENT_SHIPPED;
+    }
+
+    public function isDelivered(): bool
+    {
+        return $this->fulfilment_status === self::FULFILMENT_DELIVERED;
+    }
+
+    public function isCollected(): bool
+    {
+        return $this->fulfilment_status === self::FULFILMENT_COLLECTED;
+    }
+
+    public function canStartPicking(): bool
+    {
+        return $this->isPaid() && $this->fulfilment_status === self::FULFILMENT_PROCESSING;
+    }
+
+    public function canPack(): bool
+    {
+        if (!$this->isPaid() || $this->fulfilment_status !== self::FULFILMENT_PICKING) {
+            return false;
+        }
+
+        return $this->items->isNotEmpty() && $this->items->every(fn (OrderItem $item) => $item->isFullyPicked());
+    }
+
+    public function canMarkReady(): bool
+    {
+        return $this->isPaid() && $this->fulfilment_status === self::FULFILMENT_PACKED;
+    }
+
+    public function canDispatch(): bool
+    {
+        return $this->isPaid()
+            && $this->fulfilment_type === 'delivery'
+            && in_array($this->fulfilment_status, [self::FULFILMENT_PACKED, self::FULFILMENT_READY], true)
+            && $this->stock_reservation_status !== self::STOCK_DEDUCTED;
+    }
+
+    public function canHandover(): bool
+    {
+        return $this->isPaid()
+            && $this->fulfilment_type === 'collection'
+            && $this->fulfilment_status === self::FULFILMENT_READY_FOR_COLLECTION
+            && $this->stock_reservation_status !== self::STOCK_DEDUCTED;
     }
 
     public function recordStatusHistory(

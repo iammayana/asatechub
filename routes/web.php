@@ -280,6 +280,20 @@ Route::middleware(['auth', 'role:owner,sales'])->group(function () {
     Route::post('/admin/services/{reference}/override-lost-code', [\App\Http\Controllers\Admin\ServiceHandoverController::class, 'overrideLostCode'])->name('admin.services.handover.override');
     Route::post('/admin/services/{reference}/toggle-collection-hold', [\App\Http\Controllers\Admin\ServiceHandoverController::class, 'toggleHold'])->name('admin.services.handover.toggle-hold');
     Route::post('/admin/services/{reference}/reissue-collection-code', [\App\Http\Controllers\Admin\ServiceHandoverController::class, 'reissueCode'])->name('admin.services.handover.reissue-code');
+
+    // Phase 4 — Stage 4.1 Product Fulfilment Queue & Operations (Owner/Sales)
+    Route::get('/admin/fulfilment', [\App\Http\Controllers\Admin\OrderFulfilmentController::class, 'index'])->name('admin.fulfilment.index');
+    Route::get('/admin/fulfilment/{order:reference}', [\App\Http\Controllers\Admin\OrderFulfilmentController::class, 'show'])->name('admin.fulfilment.show');
+    Route::post('/admin/fulfilment/{order:reference}/start-picking', [\App\Http\Controllers\Admin\OrderFulfilmentController::class, 'startPicking'])->name('admin.fulfilment.start-picking');
+    Route::post('/admin/fulfilment/{order:reference}/record-pick', [\App\Http\Controllers\Admin\OrderFulfilmentController::class, 'recordPick'])->name('admin.fulfilment.record-pick');
+    Route::post('/admin/fulfilment/{order:reference}/pack', [\App\Http\Controllers\Admin\OrderFulfilmentController::class, 'pack'])->name('admin.fulfilment.pack');
+    Route::post('/admin/fulfilment/{order:reference}/mark-ready', [\App\Http\Controllers\Admin\OrderFulfilmentController::class, 'markReady'])->name('admin.fulfilment.mark-ready');
+    Route::post('/admin/fulfilment/{order:reference}/dispatch', [\App\Http\Controllers\Admin\OrderFulfilmentController::class, 'dispatch'])->name('admin.fulfilment.dispatch');
+    Route::post('/admin/fulfilment/{order:reference}/check-code', [\App\Http\Controllers\Admin\OrderFulfilmentController::class, 'checkCode'])->name('admin.fulfilment.check-code');
+    Route::post('/admin/fulfilment/{order:reference}/handover', [\App\Http\Controllers\Admin\OrderFulfilmentController::class, 'handover'])->name('admin.fulfilment.handover');
+    Route::post('/admin/fulfilment/{order:reference}/reissue-code', [\App\Http\Controllers\Admin\OrderFulfilmentController::class, 'reissueCode'])->name('admin.fulfilment.reissue-code');
+    Route::get('/admin/fulfilment/{order:reference}/pick-slip', [\App\Http\Controllers\Admin\OrderFulfilmentController::class, 'pickSlip'])->name('admin.fulfilment.pick-slip');
+    Route::get('/admin/fulfilment/{order:reference}/delivery-note', [\App\Http\Controllers\Admin\OrderFulfilmentController::class, 'deliveryNote'])->name('admin.fulfilment.delivery-note');
 });
 
 // Stage 4.4 Public Staff Invitation Onboarding Routes

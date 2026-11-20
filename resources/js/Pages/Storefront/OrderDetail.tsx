@@ -45,6 +45,14 @@ interface OrderDetailProps {
     created_at: string;
     expires_at: string | null;
     paid_at: string | null;
+    dispatched_at?: string | null;
+    delivered_at?: string | null;
+    collected_at?: string | null;
+    courier_name?: string | null;
+    courier_tracking_reference?: string | null;
+    collection_code?: string | null;
+    collection_code_expires_at?: string | null;
+    pickup_location?: string | null;
     cancelled_at?: string | null;
     cancellation_requested?: boolean;
     cancellation_request_reason?: string | null;
@@ -215,6 +223,102 @@ export default function OrderDetail({
             </div>
           </div>
         </div>
+
+        {/* Secure Customer Collection Pickup Card (Stage 4.1) */}
+        {order.fulfilment_type === 'collection' && order.collection_code && (
+          <div style={{
+            background: 'linear-gradient(135deg, #050B50 0%, #0737A6 100%)',
+            color: '#FFFFFF',
+            borderRadius: 'var(--radius-lg)',
+            padding: '28px',
+            marginBottom: '32px',
+            boxShadow: '0 10px 25px -5px rgba(5, 11, 80, 0.25)',
+            border: '2px solid var(--color-cyan)',
+          }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '16px' }}>
+              <div>
+                <span style={{ background: 'rgba(0, 200, 248, 0.2)', color: 'var(--color-cyan)', padding: '4px 12px', borderRadius: '20px', fontSize: '12px', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                  ✓ Ready for Pickup
+                </span>
+                <h2 style={{ fontSize: '1.5rem', fontWeight: 900, color: '#FFFFFF', margin: '12px 0 6px 0' }}>
+                  Your Pickup Code
+                </h2>
+                <p style={{ margin: 0, color: '#E2E8F0', fontSize: '14px', maxWidth: '520px' }}>
+                  Present this secret 6-digit code and a valid government photo ID at the ASATECHUB Kaduna Centre collection counter.
+                </p>
+              </div>
+
+              <div style={{ textAlign: 'center', background: 'rgba(255, 255, 255, 0.1)', padding: '16px 24px', borderRadius: 'var(--radius-md)', border: '1px solid rgba(255, 255, 255, 0.2)' }}>
+                <span style={{ fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--color-cyan)', fontWeight: 800, display: 'block', marginBottom: '4px' }}>
+                  Single-Use Code
+                </span>
+                <div style={{ fontSize: '2.5rem', fontWeight: 900, letterSpacing: '0.2em', fontFamily: 'monospace', color: '#FFFFFF' }}>
+                  {order.collection_code}
+                </div>
+                <button
+                  type="button"
+                  style={{
+                    marginTop: '8px',
+                    background: 'var(--color-cyan)',
+                    color: 'var(--color-navy)',
+                    border: 'none',
+                    fontWeight: 800,
+                    fontSize: '12px',
+                    padding: '6px 14px',
+                    borderRadius: 'var(--radius-sm)',
+                    cursor: 'pointer',
+                  }}
+                  onClick={() => copyToClipboard(order.collection_code!, 'pickup_code')}
+                >
+                  {copiedField === 'pickup_code' ? '✓ Copied to Clipboard' : '📋 Copy Code'}
+                </button>
+              </div>
+            </div>
+
+            <div style={{ marginTop: '20px', paddingTop: '16px', borderTop: '1px solid rgba(255, 255, 255, 0.15)', display: 'flex', gap: '24px', flexWrap: 'wrap', fontSize: '13px', color: '#CBD5E1' }}>
+              <div>
+                <strong style={{ color: '#FFFFFF' }}>📍 Collection Location:</strong> {order.pickup_location || 'ASATECHUB Kaduna Centre, Kaduna State, Nigeria'}
+              </div>
+              {order.collection_code_expires_at && (
+                <div>
+                  <strong style={{ color: '#FFFFFF' }}>⏰ Valid Until:</strong> {order.collection_code_expires_at}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Courier Dispatch Card (Stage 4.1) */}
+        {order.fulfilment_type === 'delivery' && (order.fulfilment_status === 'shipped' || order.fulfilment_status === 'delivered') && (
+          <div style={{
+            background: 'var(--color-surface)',
+            border: '2px solid var(--color-blue)',
+            borderRadius: 'var(--radius-lg)',
+            padding: '24px',
+            marginBottom: '32px',
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '12px' }}>
+              <span style={{ fontSize: '1.5rem' }}>🚚</span>
+              <h2 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--color-navy)', margin: 0 }}>
+                {order.fulfilment_status === 'delivered' ? 'Package Delivered' : 'Package Dispatched via Courier'}
+              </h2>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px', background: 'var(--color-surface-alt)', padding: '16px', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)' }}>
+              <div>
+                <span style={{ fontSize: '11px', textTransform: 'uppercase', color: 'var(--color-muted)', fontWeight: 700 }}>Courier Service</span>
+                <div style={{ fontWeight: 800, color: 'var(--color-navy)', fontSize: '15px' }}>{order.courier_name || 'Standard Courier'}</div>
+              </div>
+              <div>
+                <span style={{ fontSize: '11px', textTransform: 'uppercase', color: 'var(--color-muted)', fontWeight: 700 }}>Tracking Reference</span>
+                <div style={{ fontWeight: 800, color: 'var(--color-ink)', fontSize: '15px' }}>{order.courier_tracking_reference || 'N/A'}</div>
+              </div>
+              <div>
+                <span style={{ fontSize: '11px', textTransform: 'uppercase', color: 'var(--color-muted)', fontWeight: 700 }}>Dispatch Timestamp</span>
+                <div style={{ fontWeight: 700, color: 'var(--color-ink)', fontSize: '14px' }}>{order.dispatched_at || 'Recorded'}</div>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Bank Transfer Instructions Box */}
         {bankDetails && (

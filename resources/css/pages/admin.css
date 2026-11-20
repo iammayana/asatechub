@@ -890,6 +890,138 @@
   border: 1px solid var(--color-border);
 }
 
+/* ==========================================================================
+   Phase 4 Stage 4.1: Product Fulfilment Queue & Operations Styles
+   ========================================================================== */
+
+.filter-tabs-container {
+  display: flex;
+  gap: var(--space-2, 8px);
+  overflow-x: auto;
+  padding-bottom: 6px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.filter-tab {
+  padding: 8px 16px;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-ink);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+  min-height: var(--touch-target-min, 44px);
+  display: inline-flex;
+  align-items: center;
+}
+
+.filter-tab:hover {
+  background-color: var(--color-surface-alt);
+  border-color: var(--color-blue);
+}
+
+.filter-tab.active {
+  background-color: var(--color-blue);
+  color: var(--color-surface);
+  border-color: var(--color-blue);
+}
+
+.filter-select {
+  padding: 8px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface);
+  color: var(--color-ink);
+  font-size: 13px;
+  font-weight: 600;
+  min-height: var(--touch-target-min, 44px);
+}
+
+.search-input {
+  flex: 1;
+  padding: 8px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  min-height: var(--touch-target-min, 44px);
+}
+
+.search-input:focus {
+  outline: 2px solid var(--color-cyan);
+  border-color: var(--color-blue);
+}
+
+.pagination-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 12px;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-ink);
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  min-height: 36px;
+  min-width: 36px;
+}
+
+.pagination-btn.active {
+  background-color: var(--color-navy);
+  color: var(--color-surface);
+  border-color: var(--color-navy);
+}
+
+.pagination-btn.disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+@media (max-width: 768px) {
+  .admin-content div[style*="minmax"] {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .admin-data-table {
+    display: block;
+    width: 100%;
+  }
+
+  .admin-data-table thead {
+    display: none;
+  }
+
+  .admin-data-table tbody,
+  .admin-data-table tr,
+  .admin-data-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .admin-data-table tr {
+    margin-bottom: 16px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background-color: var(--color-surface);
+    padding: 12px;
+  }
+
+  .admin-data-table td {
+    padding: 8px 0;
+    border-bottom: 1px solid var(--color-border);
+    text-align: left !important;
+  }
+
+  .admin-data-table td:last-child {
+    border-bottom: none;
+    padding-top: 12px;
+  }
+}
+
 /* Reduced Motion Respect */
 @media (prefers-reduced-motion: reduce) {
   .admin-nav-link,

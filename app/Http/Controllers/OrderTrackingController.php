@@ -33,7 +33,11 @@ class OrderTrackingController extends Controller
     public function show(Request $request, string $reference): Response
     {
         $order = Order::where('reference', $reference)
-            ->with(['items', 'statusHistory' => fn($q) => $q->orderBy('created_at', 'asc')])
+            ->with([
+                'items',
+                'statusHistory' => fn($q) => $q->orderBy('created_at', 'asc'),
+                'activeCollectionCode',
+            ])
             ->firstOrFail();
 
         // Access Verification: Authenticated Account OR Cryptographic Guest Token
@@ -58,6 +62,13 @@ class OrderTrackingController extends Controller
         $canCancel = $order->payment_status === Order::PAYMENT_AWAITING_PAYMENT && $order->fulfilment_status !== Order::FULFILMENT_CANCELLED;
         $canRequestCancel = $order->payment_status === Order::PAYMENT_VERIFICATION_PENDING && !$order->cancellation_requested;
 
+        // Secure Collection Code disclosure: ONLY when verified Paid and Ready for Collection
+        $decryptedCollectionCode = null;
+        if ($order->isPaid() && $order->fulfilment_type === 'collection' && $order->isReadyForCollection() && $order->activeCollectionCode) {
+            $decryptedCollectionCode = app(\App\Services\OrderCollectionCodeService::class)
+                ->decryptForCustomer($order->activeCollectionCode);
+        }
+
         return Inertia::render('Storefront/OrderDetail', [
             'order' => [
                 'reference' => $order->reference,
@@ -79,8 +90,16 @@ class OrderTrackingController extends Controller
                 'created_at' => $order->created_at->format('d M Y, H:i WAT'),
                 'expires_at' => $order->expires_at?->format('d M Y, H:i WAT'),
                 'paid_at' => $order->paid_at?->format('d M Y, H:i WAT'),
+                'dispatched_at' => $order->dispatched_at?->format('d M Y, H:i WAT'),
+                'delivered_at' => $order->delivered_at?->format('d M Y, H:i WAT'),
+                'collected_at' => $order->collected_at?->format('d M Y, H:i WAT'),
                 'cancelled_at' => $order->cancelled_at?->format('d M Y, H:i WAT'),
                 'is_overdue' => now()->gte($order->expires_at),
+                'courier_name' => $order->courier_name,
+                'courier_tracking_reference' => $order->courier_tracking_reference,
+                'collection_code' => $decryptedCollectionCode,
+                'collection_code_expires_at' => $order->activeCollectionCode?->expires_at?->format('d M Y, H:i WAT'),
+                'pickup_location' => 'ASATECHUB Kaduna Centre, Kaduna State, Nigeria',
                 'items' => $order->items->map(fn($item) => [
                     'id' => $item->id,
                     'product_name' => $item->product_name,

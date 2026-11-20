@@ -21,6 +21,7 @@ class OrderItem extends Model
         'product_spec_summary',
         'unit_price_kobo',
         'quantity',
+        'picked_quantity',
         'line_total_kobo',
     ];
 
@@ -29,14 +30,25 @@ class OrderItem extends Model
         'product_id' => 'integer',
         'unit_price_kobo' => 'integer',
         'quantity' => 'integer',
+        'picked_quantity' => 'integer',
         'line_total_kobo' => 'integer',
     ];
 
     protected static function booted(): void
     {
-        // Immutable price and product snapshot
-        static::updating(function () {
-            throw new LogicException('Order line items are immutable snapshots and cannot be updated.');
+        // Immutable price and product financial snapshot; allow warehouse picking updates only
+        static::updating(function (OrderItem $item) {
+            if ($item->isDirty([
+                'order_id',
+                'product_id',
+                'product_name',
+                'product_spec_summary',
+                'unit_price_kobo',
+                'quantity',
+                'line_total_kobo',
+            ])) {
+                throw new LogicException('Order line items are immutable financial snapshots and cannot have financial details modified.');
+            }
         });
 
         static::deleting(function () {
@@ -62,5 +74,10 @@ class OrderItem extends Model
     public function getLineTotalMoneyAttribute(): Money
     {
         return Money::fromKobo($this->line_total_kobo);
+    }
+
+    public function isFullyPicked(): bool
+    {
+        return $this->picked_quantity >= $this->quantity;
     }
 }
