@@ -19,11 +19,13 @@ class EnsureRole
         $user = $request->user();
 
         if (! $user) {
+            session()->put('url.intended', $request->fullUrl());
+
             if ($request->expectsJson()) {
                 abort(401, 'Unauthenticated.');
             }
 
-            return redirect()->route('login');
+            return redirect()->route('login')->with('info', 'Please sign in to proceed with checkout.');
         }
 
         // Authoritative next-request database re-verification: do not trust stale session/memory identity
@@ -43,6 +45,15 @@ class EnsureRole
 
         // Check if role is authorized on the freshly retrieved user model
         $userRole = $freshUser->role?->name;
+
+        // If 'customer' is passed, allow only active customer actor (role_id === null)
+        if (in_array('customer', $roles, true)) {
+            if ($freshUser->isCustomer()) {
+                return $next($request);
+            }
+
+            abort(403, 'Forbidden. Staff accounts cannot access customer-only operations.');
+        }
 
         // If 'staff' is passed, allow any active staff member (Owner, Sales, Technician)
         if (in_array('staff', $roles, true) && $freshUser->isStaff()) {

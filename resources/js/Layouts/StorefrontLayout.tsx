@@ -54,7 +54,18 @@ export function addToLocalCart(item: { id: number; name: string; brand: string; 
 }
 
 export default function StorefrontLayout({ children }: StorefrontLayoutProps) {
-  const { flash } = usePage<{ flash?: { success?: string; error?: string } }>().props;
+  const { flash, auth } = usePage<{
+    flash?: { success?: string; error?: string };
+    auth?: {
+      user?: { id: number; name: string; email: string } | null;
+      role_slug?: string;
+      is_owner?: boolean;
+      is_sales?: boolean;
+      is_technician?: boolean;
+      is_staff?: boolean;
+      is_customer?: boolean;
+    };
+  }>().props;
   const [cart, setCart] = useState<CartItem[]>([]);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -121,9 +132,47 @@ export default function StorefrontLayout({ children }: StorefrontLayoutProps) {
             <Link href="/" className="nav-link">Home</Link>
             <Link href="/shop" className="nav-link">Shop Catalog</Link>
             <Link href="/orders/track" className="nav-link">Track Order</Link>
-            <Link href="/shop?category=laptops" className="nav-link">Laptops</Link>
-            <Link href="/shop?category=printers" className="nav-link">Printers</Link>
-            <Link href="/login" className="nav-link" style={{ color: 'var(--color-muted)' }}>Staff Login</Link>
+            {auth?.user ? (
+              auth.is_staff ? (
+                <>
+                  <Link
+                    href={
+                      auth.is_owner
+                        ? '/admin/dashboard'
+                        : auth.is_sales
+                        ? '/admin/sales/dashboard'
+                        : auth.is_technician
+                        ? '/admin/technician/jobs'
+                        : '/admin/dashboard'
+                    }
+                    className="nav-link"
+                    style={{ color: 'var(--color-blue)', fontWeight: 700 }}
+                  >
+                    Staff Portal ({auth.role_slug})
+                  </Link>
+                  <Link href="/logout" className="nav-link" style={{ color: 'var(--color-muted)' }}>
+                    Sign Out
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <Link href="/customer/orders" className="nav-link">My Orders</Link>
+                  <Link href="/customer/dashboard" className="nav-link" style={{ color: 'var(--color-blue)', fontWeight: 700 }}>
+                    My Account ({auth.user.name.split(' ')[0]})
+                  </Link>
+                  <Link href="/logout" className="nav-link" style={{ color: 'var(--color-muted)' }}>
+                    Sign Out
+                  </Link>
+                </>
+              )
+            ) : (
+              <>
+                <Link href="/login" className="nav-link">Sign In</Link>
+                <Link href="/register" className="nav-link" style={{ color: 'var(--color-blue)', fontWeight: 700 }}>
+                  Register
+                </Link>
+              </>
+            )}
           </div>
 
           <div className="nav-actions">
@@ -156,9 +205,48 @@ export default function StorefrontLayout({ children }: StorefrontLayoutProps) {
             <Link href="/" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>Home</Link>
             <Link href="/shop" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>Shop Catalog</Link>
             <Link href="/orders/track" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>Track Order</Link>
-            <Link href="/shop?category=laptops" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>Laptops</Link>
-            <Link href="/shop?category=printers" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>Printers</Link>
-            <Link href="/login" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)} style={{ color: 'var(--color-muted)' }}>Staff Login</Link>
+            {auth?.user ? (
+              auth.is_staff ? (
+                <>
+                  <Link
+                    href={
+                      auth.is_owner
+                        ? '/admin/dashboard'
+                        : auth.is_sales
+                        ? '/admin/sales/dashboard'
+                        : auth.is_technician
+                        ? '/admin/technician/jobs'
+                        : '/admin/dashboard'
+                    }
+                    className="mobile-nav-link"
+                    onClick={() => setMobileMenuOpen(false)}
+                    style={{ color: 'var(--color-blue)', fontWeight: 700 }}
+                  >
+                    Staff Portal ({auth.role_slug})
+                  </Link>
+                  <Link href="/logout" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)} style={{ color: 'var(--color-danger)' }}>
+                    Sign Out
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <Link href="/customer/orders" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>My Orders</Link>
+                  <Link href="/customer/dashboard" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)} style={{ color: 'var(--color-blue)', fontWeight: 700 }}>
+                    My Account ({auth.user.name.split(' ')[0]})
+                  </Link>
+                  <Link href="/logout" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)} style={{ color: 'var(--color-danger)' }}>
+                    Sign Out
+                  </Link>
+                </>
+              )
+            ) : (
+              <>
+                <Link href="/login" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)}>Sign In</Link>
+                <Link href="/register" className="mobile-nav-link" onClick={() => setMobileMenuOpen(false)} style={{ color: 'var(--color-blue)', fontWeight: 700 }}>
+                  Create Customer Account
+                </Link>
+              </>
+            )}
           </div>
         )}
       </nav>

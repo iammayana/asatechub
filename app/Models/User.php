@@ -6,6 +6,7 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use RuntimeException;
@@ -120,7 +121,17 @@ class User extends Authenticatable
         });
     }
 
-    public function assignedServiceJobs(): \Illuminate\Database\Eloquent\Relations\HasMany
+    public function orders(): HasMany
+    {
+        return $this->hasMany(Order::class);
+    }
+
+    public function customerServiceJobs(): HasMany
+    {
+        return $this->hasMany(ServiceJob::class, 'customer_id');
+    }
+
+    public function assignedServiceJobs(): HasMany
     {
         return $this->hasMany(ServiceJob::class, 'assigned_technician_id');
     }

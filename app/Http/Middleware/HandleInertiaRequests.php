@@ -35,6 +35,8 @@ class HandleInertiaRequests extends Middleware
                     'id' => $user->id,
                     'name' => $user->name,
                     'email' => $user->email,
+                    'email_verified_at' => $user->email_verified_at?->toISOString(),
+                    'is_verified' => $user->email_verified_at !== null,
                 ] : null,
                 'role_slug' => $user?->role?->name,
                 'is_owner' => $user ? $user->isOwner() : false,
@@ -53,6 +55,7 @@ class HandleInertiaRequests extends Middleware
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
                 'error' => fn () => $request->session()->get('error'),
+                'info' => fn () => $request->session()->get('info'),
             ],
             'gate' => fn () => $user && $user->isStaff()
                 ? app(LaunchReadinessService::class)->evaluate()

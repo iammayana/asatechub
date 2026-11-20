@@ -99,7 +99,11 @@ export default function Checkout({
             Checkout — Manual Bank Transfer
           </h1>
           <p style={{ color: 'var(--color-muted)', fontSize: '14px', margin: 0 }}>
-            Guest checkout permitted. Orders are confirmed upon independent verification of funds in ASATECHUB's bank account.
+            {customerDefaults.email ? (
+              <span>Authenticated as <strong>{customerDefaults.name}</strong> ({customerDefaults.email}). Orders are confirmed upon independent verification of bank transfer.</span>
+            ) : (
+              <span>Orders are confirmed upon independent verification of funds in ASATECHUB's bank account.</span>
+            )}
           </p>
         </div>
 

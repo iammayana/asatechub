@@ -14,9 +14,11 @@ use App\Http\Controllers\Admin\SalesDashboardController;
 use App\Http\Controllers\Admin\StaffManagementController;
 use App\Http\Controllers\Admin\StockAlertController;
 use App\Http\Controllers\Admin\StockCountController;
+use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\StaffInvitationAcceptanceController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\Customer\CustomerDashboardController;
 use App\Http\Controllers\OrderTrackingController;
 use App\Http\Controllers\Phase0Controller;
 use App\Http\Controllers\ReceiptController;
@@ -51,11 +53,13 @@ Route::get('/', [StorefrontController::class, 'index'])->name('home');
 Route::get('/shop', [StorefrontController::class, 'shop'])->name('shop');
 Route::get('/products/{slug}', [StorefrontController::class, 'show'])->name('products.show');
 
-// Checkout Workflows (Server-Authoritative)
-Route::get('/checkout', [CheckoutController::class, 'create'])->name('checkout');
-Route::post('/checkout', [CheckoutController::class, 'store'])
-    ->middleware('throttle:10,1')
-    ->name('checkout.store');
+// Checkout Workflows (Stage 0-C.3 Customer-Only Authentication Gated)
+Route::middleware(['role:customer'])->group(function () {
+    Route::get('/checkout', [CheckoutController::class, 'create'])->name('checkout');
+    Route::post('/checkout', [CheckoutController::class, 'store'])
+        ->middleware('throttle:10,1')
+        ->name('checkout.store');
+});
 
 // Order Tracking & Evidence Submission
 Route::get('/orders/track', [OrderTrackingController::class, 'lookup'])->name('orders.track');
@@ -109,14 +113,20 @@ if (app()->environment('local', 'testing')) {
 
 /*
 |--------------------------------------------------------------------------
-| Authentication Routes
+| Authentication Routes (Stage 0-C.3)
 |--------------------------------------------------------------------------
 */
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'create'])->name('login');
     Route::post('/login', [AuthController::class, 'store']);
+    Route::get('/register', [RegisterController::class, 'create'])->name('register');
+    Route::post('/register', [RegisterController::class, 'store'])
+        ->middleware('throttle:6,1')
+        ->name('register.store');
 });
 
+// Stage 0-C.3 Dual-Method Logout (GET confirmation view; POST actual session termination)
+Route::get('/logout', [AuthController::class, 'confirmLogout'])->name('logout.confirm');
 Route::post('/logout', [AuthController::class, 'destroy'])->middleware('auth')->name('logout');
 
 /*
@@ -308,12 +318,12 @@ Route::middleware(['auth', 'role:technician,owner'])->group(function () {
     Route::post('/admin/technician/jobs/{job}/parts/{part}/fit', [TechnicianJobPartsController::class, 'markFitted'])->name('admin.technician.parts.fit');
 });
 
-Route::middleware('auth')->group(function () {
-    Route::get('/customer/orders', function (Request $request) {
-        return response()->json([
-            'status' => 'authorized',
-            'message' => 'Customer orders access granted.',
-            'actor' => $request->user()->name,
-        ]);
-    })->name('customer.orders');
+/*
+|--------------------------------------------------------------------------
+| Customer Account & Orders Routes (Stage 0-C.3)
+|--------------------------------------------------------------------------
+*/
+Route::middleware(['auth', 'role:customer'])->group(function () {
+    Route::get('/customer/dashboard', [CustomerDashboardController::class, 'index'])->name('customer.dashboard');
+    Route::get('/customer/orders', [CustomerDashboardController::class, 'orders'])->name('customer.orders');
 });

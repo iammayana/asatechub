@@ -5,6 +5,7 @@ interface Props {
     flash?: {
         error?: string;
         success?: string;
+        info?: string;
     };
     errors?: Record<string, string>;
 }
@@ -118,6 +119,30 @@ export default function Login({ flash, errors: propErrors }: Props) {
                     </div>
 
                     <div className="card-body" style={{ padding: '1.5rem' }}>
+                        {flash?.info && (
+                            <div
+                                className="alert alert-info"
+                                role="status"
+                                style={{
+                                    marginBottom: '1rem',
+                                    backgroundColor: '#EFF6FF',
+                                    color: '#1D4ED8',
+                                    border: '1px solid #BFDBFE',
+                                    padding: '0.75rem 1rem',
+                                    borderRadius: 'var(--radius-sm)',
+                                    fontSize: '0.875rem',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: '0.5rem',
+                                }}
+                            >
+                                <svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                    <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
+                                </svg>
+                                <span>{flash.info}</span>
+                            </div>
+                        )}
+
                         {flash?.success && (
                             <div className="alert alert-success" role="status" style={{ marginBottom: '1rem' }}>
                                 {flash.success}
@@ -215,6 +240,13 @@ export default function Login({ flash, errors: propErrors }: Props) {
                             >
                                 {processing ? 'Signing In...' : 'Sign In'}
                             </button>
+
+                            <div style={{ textAlign: 'center', marginTop: '1.25rem', paddingTop: '1rem', borderTop: '1px solid var(--color-border)', fontSize: '0.875rem' }}>
+                                <span style={{ color: 'var(--color-muted)' }}>New to ASATECHUB? </span>
+                                <Link href="/register" style={{ color: 'var(--color-blue)', fontWeight: 700, textDecoration: 'none' }}>
+                                    Create a Customer Account →
+                                </Link>
+                            </div>
                         </form>
                     </div>
 

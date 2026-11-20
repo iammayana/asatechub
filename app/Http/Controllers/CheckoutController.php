@@ -17,6 +17,7 @@ class CheckoutController extends Controller
 {
     /**
      * Display the Checkout Screen.
+     * Enforces customer-only authentication via route middleware.
      */
     public function create(Request $request): Response
     {

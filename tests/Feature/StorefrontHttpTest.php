@@ -48,8 +48,11 @@ class StorefrontHttpTest extends TestCase
 
         // 2. Configure Bank Details & Delivery for Checkout tests
         LaunchSetting::set('bank.name', 'First Bank of Nigeria', LaunchSetting::GROUP_BANK);
+        LaunchSetting::set('bank_name', 'First Bank of Nigeria', LaunchSetting::GROUP_BANK);
         LaunchSetting::set('bank.account_name', 'ASATECHUB ENTERPRISES', LaunchSetting::GROUP_BANK);
+        LaunchSetting::set('account_name', 'ASATECHUB ENTERPRISES', LaunchSetting::GROUP_BANK);
         LaunchSetting::set('bank.account_number', '3123456789', LaunchSetting::GROUP_BANK);
+        LaunchSetting::set('account_number', '3123456789', LaunchSetting::GROUP_BANK);
         LaunchSetting::set('delivery_fee_kaduna_kobo', '500000', LaunchSetting::GROUP_DELIVERY);
 
         // 3. Retrieve Seeded Products
@@ -139,7 +142,16 @@ class StorefrontHttpTest extends TestCase
 
     public function test_checkout_screen_renders_bank_status(): void
     {
-        $response = $this->get('/checkout');
+        // 1. Unauthenticated guest is redirected to login
+        $guestResponse = $this->get('/checkout');
+        $guestResponse->assertRedirect(route('login'));
+
+        // 2. Staff roles are forbidden from customer checkout (HTTP 403)
+        $staffResponse = $this->actingAs($this->owner)->get('/checkout');
+        $staffResponse->assertStatus(403);
+
+        // 3. Authenticated customer accesses checkout successfully
+        $response = $this->actingAs($this->customerA)->get('/checkout');
 
         $response->assertStatus(200);
         $response->assertInertia(fn ($page) => $page
@@ -152,7 +164,7 @@ class StorefrontHttpTest extends TestCase
     {
         $payload = [
             'customer_name' => 'Musa Haruna',
-            'customer_email' => 'musa@example.com',
+            'customer_email' => 'customer@asatechub.local',
             'customer_phone' => '08031234567',
             'fulfilment_type' => 'delivery',
             'delivery_address' => 'Plot 12 Ahmadu Bello Way, Kaduna',
@@ -166,25 +178,36 @@ class StorefrontHttpTest extends TestCase
             ],
         ];
 
-        $response = $this->post('/checkout', $payload);
+        // 1. Unauthenticated guest cannot submit order
+        $guestResponse = $this->post('/checkout', $payload);
+        $guestResponse->assertRedirect(route('login'));
+        $this->assertNull(Order::where('customer_email', 'customer@asatechub.local')->first());
+
+        // 2. Staff roles cannot submit customer checkout
+        $staffResponse = $this->actingAs($this->owner)->post('/checkout', $payload);
+        $staffResponse->assertStatus(403);
+
+        // 3. Authenticated customer creates order with verified ownership
+        $response = $this->actingAs($this->customerA)->post('/checkout', $payload);
 
         $order = Order::latest()->first();
         $this->assertNotNull($order);
-        $this->assertEquals('musa@example.com', $order->customer_email);
+        $this->assertEquals($this->customerA->id, $order->user_id);
+        $this->assertEquals('customer@asatechub.local', $order->customer_email);
         $this->assertEquals(Order::PAYMENT_AWAITING_PAYMENT, $order->payment_status);
 
         $response->assertRedirect("/orders/{$order->reference}");
-        $response->assertCookie("ash_guest_{$order->reference}");
     }
 
     public function test_checkout_fails_when_bank_details_unconfigured(): void
     {
         // Wipe bank account number
         LaunchSetting::set('bank.account_number', '');
+        LaunchSetting::set('account_number', '');
 
         $payload = [
             'customer_name' => 'Musa Haruna',
-            'customer_email' => 'musa@example.com',
+            'customer_email' => 'customer@asatechub.local',
             'customer_phone' => '08031234567',
             'fulfilment_type' => 'collection',
             'items' => [
@@ -195,7 +218,7 @@ class StorefrontHttpTest extends TestCase
             ],
         ];
 
-        $response = $this->post('/checkout', $payload);
+        $response = $this->actingAs($this->customerA)->post('/checkout', $payload);
 
         $response->assertSessionHasErrors(['checkout']);
     }

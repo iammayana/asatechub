@@ -1,15 +1,218 @@
 /**
  * ASATECHUB Design System - Account Page Styles
- * Governing Spec: AGENTS.md §11.2 (Phase 5 Reserved)
+ * Governing Spec: AGENTS.md §11.2 & Stage 0-C.3 Customer Dashboard
  */
+
+.account-container {
+  max-width: var(--container-max);
+  margin: 0 auto;
+  padding: 2rem 1rem 4rem;
+}
+
+.account-header-box {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+.account-title-group h1 {
+  margin: 0 0 0.25rem 0;
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--color-navy);
+}
+
+.account-title-group p {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--color-muted);
+}
+
+.unverified-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.65rem;
+  background-color: #FEF3C7;
+  color: #92400E;
+  border: 1px solid #FDE68A;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.verified-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.65rem;
+  background-color: #DCFCE7;
+  color: #166534;
+  border: 1px solid #BBF7D0;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.account-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+@media (max-width: 1024px) {
+  .account-metrics-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 480px) {
+  .account-metrics-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.account-metric-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: 1.25rem;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+}
+
+.metric-value {
+  font-size: 2rem;
+  font-weight: 900;
+  color: var(--color-navy);
+  line-height: 1.1;
+  margin-bottom: 0.35rem;
+}
+
+.metric-label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
 
 .account-grid {
   display: grid;
-  gap: var(--space-6);
+  grid-template-columns: 2fr 1fr;
+  gap: 1.5rem;
 }
 
-@media (min-width: 768px) {
+@media (max-width: 900px) {
   .account-grid {
-    grid-template-columns: 240px 1fr;
+    grid-template-columns: 1fr;
   }
+}
+
+.account-section-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+.section-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.25rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.section-header-row h2 {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 800;
+  color: var(--color-navy);
+}
+
+.section-link {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--color-blue);
+  text-decoration: none;
+}
+
+.section-link:hover {
+  text-decoration: underline;
+}
+
+.account-order-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  margin-bottom: 0.75rem;
+  background: var(--color-surface-alt);
+}
+
+.order-ref {
+  font-weight: 800;
+  color: var(--color-blue);
+  font-size: 0.9375rem;
+}
+
+.order-meta {
+  font-size: 0.8125rem;
+  color: var(--color-muted);
+  margin-top: 0.15rem;
+}
+
+.order-amount {
+  font-weight: 800;
+  color: var(--color-ink);
+  font-size: 0.9375rem;
+}
+
+.empty-state-box {
+  text-align: center;
+  padding: 2.5rem 1rem;
+  background: var(--color-surface-alt);
+  border: 1px dashed #CBD5E1;
+  border-radius: var(--radius-sm);
+  color: var(--color-muted);
+}
+
+.empty-state-box h3 {
+  margin: 0.5rem 0 0.25rem;
+  color: var(--color-ink);
+  font-size: 1rem;
+}
+
+.profile-field-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.65rem 0;
+  border-bottom: 1px solid var(--color-border);
+  font-size: 0.875rem;
+}
+
+.profile-field-label {
+  color: var(--color-muted);
+  font-weight: 600;
+}
+
+.profile-field-value {
+  color: var(--color-ink);
+  font-weight: 700;
 }
