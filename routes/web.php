@@ -136,14 +136,10 @@ Route::post('/logout', [AuthController::class, 'destroy'])->middleware('auth')->
 |--------------------------------------------------------------------------
 */
 Route::middleware(['auth', 'role:owner'])->group(function () {
-    Route::get('/admin/bank-settings', function (Request $request) {
-        return response()->json([
-            'status' => 'authorized',
-            'role' => 'owner',
-            'message' => 'Owner-only bank management access granted.',
-            'actor' => $request->user()->name,
-        ]);
-    })->name('admin.bank-settings');
+    // Owner-only Official Receiving Bank Settings (Milestone A)
+    Route::get('/admin/settings/bank', [\App\Http\Controllers\Admin\BankSettingsController::class, 'edit'])->name('admin.settings.bank');
+    Route::put('/admin/settings/bank', [\App\Http\Controllers\Admin\BankSettingsController::class, 'update'])->name('admin.settings.bank.update');
+    Route::get('/admin/bank-settings', [\App\Http\Controllers\Admin\BankSettingsController::class, 'edit'])->name('admin.bank-settings');
 
     // Owner-only Product Lifecycle Management Actions
     Route::post('/admin/products/{product:slug}/publish', [ProductLifecycleController::class, 'publish'])->name('admin.products.publish');
@@ -223,14 +219,12 @@ Route::middleware(['auth', 'role:owner,sales'])->group(function () {
     Route::get('/admin/reports/export/{type}/xlsx', [OperationalReportController::class, 'exportXlsx'])->name('admin.reports.export.xlsx');
     Route::get('/admin/reports/export/{type}/pdf', [OperationalReportController::class, 'exportPdf'])->name('admin.reports.export.pdf');
 
-    Route::get('/admin/payment-verification', function (Request $request) {
-        return response()->json([
-            'status' => 'authorized',
-            'roles_allowed' => ['owner', 'sales'],
-            'message' => 'Manual transfer payment verification access granted.',
-            'actor' => $request->user()->name,
-        ]);
-    })->name('admin.payment-verification');
+    // Payment Verification Administration (Owner & Sales)
+    Route::get('/admin/payment-verification', [\App\Http\Controllers\Admin\OrderPaymentVerificationController::class, 'index'])->name('admin.payment-verification');
+    Route::get('/admin/payments/{reference}', [\App\Http\Controllers\Admin\OrderPaymentVerificationController::class, 'show'])->name('admin.payments.show');
+    Route::post('/admin/payments/{reference}/verify', [\App\Http\Controllers\Admin\OrderPaymentVerificationController::class, 'verify'])->name('admin.payments.verify');
+    Route::post('/admin/payments/{reference}/reject', [\App\Http\Controllers\Admin\OrderPaymentVerificationController::class, 'reject'])->name('admin.payments.reject');
+    Route::get('/admin/payments/{reference}/receipt/{evidenceId}', [\App\Http\Controllers\Admin\OrderPaymentVerificationController::class, 'downloadReceipt'])->name('admin.payments.receipt');
 
     // Phase 3 — Stage 3.4 Service Payments & Verification Queue (Owner/Sales)
     Route::get('/admin/services/payments', [ServicePaymentVerificationController::class, 'index'])->name('admin.services.payments.index');

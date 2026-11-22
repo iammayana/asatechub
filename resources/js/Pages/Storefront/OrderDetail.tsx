@@ -20,11 +20,14 @@ interface StatusHistoryItem {
 }
 
 interface BankDetails {
-  bank_name: string;
-  account_name: string;
-  account_number: string;
+  bank_name?: string;
+  account_name?: string;
+  account_number?: string;
   reference: string;
   amount_naira: string;
+  is_legacy?: boolean;
+  support_email?: string | null;
+  support_phone?: string | null;
 }
 
 interface OrderDetailProps {
@@ -326,56 +329,75 @@ export default function OrderDetail({
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
               <span style={{ fontSize: '1.25rem' }}>🏦</span>
               <h2 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--color-navy)', margin: 0 }}>
-                Manual Bank Transfer Instructions
+                {bankDetails.is_legacy ? 'Historical Payment Instructions' : 'Manual Bank Transfer Instructions'}
               </h2>
             </div>
 
-            <p style={{ fontSize: '14px', color: 'var(--color-muted)', margin: '0 0 20px 0' }}>
-              Transfer the exact payable amount of <b>₦{bankDetails.amount_naira}</b> to the verified ASATECHUB account below.
-              Please include your order reference (<b>{bankDetails.reference}</b>) as the transfer narration.
-            </p>
-
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px', background: 'var(--color-surface-alt)', padding: '16px', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)' }}>
-              <div>
-                <span style={{ fontSize: '11px', textTransform: 'uppercase', color: 'var(--color-muted)', fontWeight: 700 }}>Bank Name</span>
-                <div style={{ fontWeight: 800, color: 'var(--color-navy)', fontSize: '15px' }}>{bankDetails.bank_name}</div>
+            {bankDetails.is_legacy ? (
+              <div style={{ background: 'var(--color-surface-alt)', padding: '16px', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)' }}>
+                <p style={{ fontSize: '14px', color: 'var(--color-ink)', fontWeight: 600, margin: '0 0 8px 0' }}>
+                  Payable Amount: ₦{bankDetails.amount_naira} (Order: {bankDetails.reference})
+                </p>
+                <p style={{ fontSize: '13px', color: 'var(--color-muted)', margin: '0 0 12px 0', lineHeight: 1.5 }}>
+                  This order was created prior to receiving-bank snapshotting. To verify the official ASATECHUB receiving account and ensure your transfer is credited accurately, please contact the ASATECHUB Support Desk quoting your order reference (<b>{bankDetails.reference}</b>).
+                </p>
+                {(bankDetails.support_email || bankDetails.support_phone) && (
+                  <div style={{ fontSize: '13px', color: 'var(--color-navy)', fontWeight: 600 }}>
+                    {bankDetails.support_email && <span style={{ marginRight: '16px' }}>Email: {bankDetails.support_email}</span>}
+                    {bankDetails.support_phone && <span>Phone: {bankDetails.support_phone}</span>}
+                  </div>
+                )}
               </div>
+            ) : (
+              <>
+                <p style={{ fontSize: '14px', color: 'var(--color-muted)', margin: '0 0 20px 0' }}>
+                  Transfer the exact payable amount of <b>₦{bankDetails.amount_naira}</b> to the verified ASATECHUB account below.
+                  Please include your order reference (<b>{bankDetails.reference}</b>) as the transfer narration.
+                </p>
 
-              <div>
-                <span style={{ fontSize: '11px', textTransform: 'uppercase', color: 'var(--color-muted)', fontWeight: 700 }}>Account Name</span>
-                <div style={{ fontWeight: 800, color: 'var(--color-navy)', fontSize: '15px' }}>{bankDetails.account_name}</div>
-              </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px', background: 'var(--color-surface-alt)', padding: '16px', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)' }}>
+                  <div>
+                    <span style={{ fontSize: '11px', textTransform: 'uppercase', color: 'var(--color-muted)', fontWeight: 700 }}>Bank Name</span>
+                    <div style={{ fontWeight: 800, color: 'var(--color-navy)', fontSize: '15px' }}>{bankDetails.bank_name}</div>
+                  </div>
 
-              <div>
-                <span style={{ fontSize: '11px', textTransform: 'uppercase', color: 'var(--color-muted)', fontWeight: 700 }}>Account Number</span>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <code style={{ fontSize: '16px', fontWeight: 900 }}>{bankDetails.account_number}</code>
-                  <button
-                    type="button"
-                    className="btn-secondary"
-                    style={{ padding: '2px 8px', minHeight: '28px', fontSize: '11px' }}
-                    onClick={() => copyToClipboard(bankDetails.account_number, 'account')}
-                  >
-                    {copiedField === 'account' ? '✓ Copied' : 'Copy'}
-                  </button>
+                  <div>
+                    <span style={{ fontSize: '11px', textTransform: 'uppercase', color: 'var(--color-muted)', fontWeight: 700 }}>Account Name</span>
+                    <div style={{ fontWeight: 800, color: 'var(--color-navy)', fontSize: '15px' }}>{bankDetails.account_name}</div>
+                  </div>
+
+                  <div>
+                    <span style={{ fontSize: '11px', textTransform: 'uppercase', color: 'var(--color-muted)', fontWeight: 700 }}>Account Number</span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <code style={{ fontSize: '16px', fontWeight: 900 }}>{bankDetails.account_number}</code>
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        style={{ padding: '2px 8px', minHeight: '28px', fontSize: '11px' }}
+                        onClick={() => copyToClipboard(bankDetails.account_number || '', 'account')}
+                      >
+                        {copiedField === 'account' ? '✓ Copied' : 'Copy'}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <span style={{ fontSize: '11px', textTransform: 'uppercase', color: 'var(--color-muted)', fontWeight: 700 }}>Transfer Narration</span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <code style={{ fontSize: '15px', fontWeight: 900 }}>{bankDetails.reference}</code>
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        style={{ padding: '2px 8px', minHeight: '28px', fontSize: '11px' }}
+                        onClick={() => copyToClipboard(bankDetails.reference, 'ref')}
+                      >
+                        {copiedField === 'ref' ? '✓ Copied' : 'Copy'}
+                      </button>
+                    </div>
+                  </div>
                 </div>
-              </div>
-
-              <div>
-                <span style={{ fontSize: '11px', textTransform: 'uppercase', color: 'var(--color-muted)', fontWeight: 700 }}>Transfer Narration</span>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <code style={{ fontSize: '15px', fontWeight: 900 }}>{bankDetails.reference}</code>
-                  <button
-                    type="button"
-                    className="btn-secondary"
-                    style={{ padding: '2px 8px', minHeight: '28px', fontSize: '11px' }}
-                    onClick={() => copyToClipboard(bankDetails.reference, 'ref')}
-                  >
-                    {copiedField === 'ref' ? '✓ Copied' : 'Copy'}
-                  </button>
-                </div>
-              </div>
-            </div>
+              </>
+            )}
 
             <div style={{ marginTop: '16px', fontSize: '12px', color: 'var(--color-muted)' }}>
               ⏰ <b>24-Hour Payment Deadline:</b> Reserved items will be released automatically if payment is not verified by <b>{order.expires_at}</b>.

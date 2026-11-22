@@ -217,6 +217,14 @@ class CheckoutService
                 app(\App\Services\StockAlertService::class)->evaluateStock($productId);
             }
 
+            // Atomic Receiving Bank Account Snapshot (Option B: per-order immutable snapshot)
+            $bankSnapshot = LaunchSetting::getActiveBankSnapshot();
+            if ($bankSnapshot === null) {
+                throw ValidationException::withMessages([
+                    'cart' => ['ASATECHUB receiving bank account is currently unconfigured. Please contact support to complete your order.']
+                ]);
+            }
+
             // Create Order
             $order = Order::create([
                 'reference' => $reference,
@@ -235,6 +243,9 @@ class CheckoutService
                 'subtotal_kobo' => $subtotalKobo,
                 'delivery_fee_kobo' => $deliveryFeeKobo,
                 'total_amount_kobo' => $totalAmountKobo,
+                'receiving_bank_name' => $bankSnapshot['bank_name'],
+                'receiving_account_name' => $bankSnapshot['account_name'],
+                'receiving_account_number' => $bankSnapshot['account_number'],
                 'payment_status' => Order::PAYMENT_AWAITING_PAYMENT,
                 'evidence_review_status' => Order::EVIDENCE_NONE,
                 'fulfilment_status' => Order::FULFILMENT_AWAITING_PAYMENT,

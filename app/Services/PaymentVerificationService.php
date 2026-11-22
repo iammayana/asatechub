@@ -45,22 +45,6 @@ class PaymentVerificationService
             ]);
         }
 
-        // 3. Receiving Bank & Account Validation against Active Launch Configuration
-        $configuredBank = LaunchSetting::get('bank_name');
-        $configuredAccount = LaunchSetting::get('account_number');
-
-        if (!empty($configuredBank) && trim($data['receiving_bank_name']) !== trim($configuredBank)) {
-            throw ValidationException::withMessages([
-                'receiving_bank_name' => ["Receiving bank ({$data['receiving_bank_name']}) does not match configured bank ({$configuredBank})."]
-            ]);
-        }
-
-        if (!empty($configuredAccount) && trim($data['receiving_account_number']) !== trim($configuredAccount)) {
-            throw ValidationException::withMessages([
-                'receiving_account_number' => ['Receiving account number does not match configured account.']
-            ]);
-        }
-
         $bankTxId = trim($data['bank_transaction_id'] ?? '');
         if (empty($bankTxId)) {
             throw ValidationException::withMessages([
@@ -70,7 +54,7 @@ class PaymentVerificationService
 
         $verifiedAmountKobo = (int) ($data['verified_amount_kobo'] ?? 0);
 
-        // 4. Atomic Verification Transaction with Bounded Retries for Deadlocks
+        // 3. Atomic Verification Transaction with Bounded Retries for Deadlocks
         return DB::transaction(function () use ($orderId, $data, $staff, $bankTxId, $verifiedAmountKobo) {
             $order = Order::where('id', $orderId)->lockForUpdate()->firstOrFail();
 
@@ -94,6 +78,37 @@ class PaymentVerificationService
                         ") does not match payable total (₦" . number_format($order->total_amount_kobo / 100, 2) . "). Use Rejection flow."
                     ]
                 ]);
+            }
+
+            // Receiving Bank Validation: Option B Order Snapshot vs Legacy Manual Reconciliation
+            $staffNote = trim((string) ($data['staff_note'] ?? ''));
+            $isLegacy = empty($order->receiving_bank_name) || empty($order->receiving_account_number);
+            if (!$isLegacy) {
+                if (trim($data['receiving_bank_name'] ?? '') !== trim($order->receiving_bank_name)) {
+                    throw ValidationException::withMessages([
+                        'receiving_bank_name' => ["Receiving bank ({$data['receiving_bank_name']}) does not match order payment instruction ({$order->receiving_bank_name})."]
+                    ]);
+                }
+
+                if (trim($data['receiving_account_number'] ?? '') !== trim($order->receiving_account_number)) {
+                    throw ValidationException::withMessages([
+                        'receiving_account_number' => ['Receiving account number does not match order payment instruction.']
+                    ]);
+                }
+            } else {
+                if (empty(trim($data['receiving_bank_name'] ?? ''))) {
+                    throw ValidationException::withMessages([
+                        'receiving_bank_name' => ['Receiving bank name is required for manual legacy reconciliation.']
+                    ]);
+                }
+                if (empty(trim($data['receiving_account_number'] ?? ''))) {
+                    throw ValidationException::withMessages([
+                        'receiving_account_number' => ['Receiving account number is required for manual legacy reconciliation.']
+                    ]);
+                }
+                if (empty($staffNote)) {
+                    $staffNote = 'Legacy pre-snapshot order payment verified against bank records.';
+                }
             }
 
             // Duplicate Bank Credit Prevention (Pre-check before DB unique index)
@@ -137,7 +152,7 @@ class PaymentVerificationService
                 'bank_transaction_id' => $bankTxId,
                 'verified_amount_kobo' => $verifiedAmountKobo,
                 'approved_credit_identifier' => $approvedCreditId,
-                'staff_note' => $data['staff_note'] ?? null,
+                'staff_note' => $staffNote ?: null,
             ]);
 
             // Transition Order State to Paid and Fulfilment to Processing
@@ -160,13 +175,14 @@ class PaymentVerificationService
 
             // Record Append-Only Audit Log with Mandatory Verified Account & Attestation History
             AuditLog::record(
-                action: 'payment_verified',
+                action: $isLegacy ? 'legacy_order_payment_reconciled' : 'payment_verified',
                 auditable: $order,
                 oldValues: ['payment_status' => Order::PAYMENT_VERIFICATION_PENDING],
                 newValues: [
                     'payment_status' => Order::PAYMENT_PAID,
                     'reference' => $order->reference,
                     'verified_amount_kobo' => $verifiedAmountKobo,
+                    'is_legacy_reconciliation' => $isLegacy,
                     'receiving_bank' => $data['receiving_bank_name'],
                     'receiving_account' => $data['receiving_account_number'],
                     'bank_transaction_id' => $bankTxId,

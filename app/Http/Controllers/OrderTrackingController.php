@@ -43,17 +43,32 @@ class OrderTrackingController extends Controller
         // Access Verification: Authenticated Account OR Cryptographic Guest Token
         $this->authorizeOrderAccess($request, $order);
 
-        $bankConfigured = LaunchSetting::areBankDetailsConfigured();
         $bankDetails = null;
 
-        if ($bankConfigured && in_array($order->payment_status, [Order::PAYMENT_AWAITING_PAYMENT, Order::PAYMENT_VERIFICATION_PENDING], true)) {
-            $bankDetails = [
-                'bank_name' => LaunchSetting::get('bank_name'),
-                'account_name' => LaunchSetting::get('account_name'),
-                'account_number' => LaunchSetting::get('account_number'),
-                'reference' => $order->reference,
-                'amount_naira' => number_format($order->total_amount_kobo / 100, 2),
-            ];
+        if (in_array($order->payment_status, [Order::PAYMENT_AWAITING_PAYMENT, Order::PAYMENT_VERIFICATION_PENDING], true)) {
+            if (!empty($order->receiving_bank_name) && !empty($order->receiving_account_number)) {
+                // Option B: Snapshotted receiving bank details (immutable per-order)
+                $bankDetails = [
+                    'bank_name' => $order->receiving_bank_name,
+                    'account_name' => $order->receiving_account_name,
+                    'account_number' => $order->receiving_account_number,
+                    'reference' => $order->reference,
+                    'amount_naira' => number_format($order->total_amount_kobo / 100, 2),
+                    'is_legacy' => false,
+                ];
+            } else {
+                // Legacy order created before receiving-bank snapshotting
+                $bankDetails = [
+                    'bank_name' => LaunchSetting::get('bank_name') ?? LaunchSetting::get('bank.name'),
+                    'account_name' => LaunchSetting::get('account_name') ?? LaunchSetting::get('bank.account_name'),
+                    'account_number' => LaunchSetting::get('account_number') ?? LaunchSetting::get('bank.account_number'),
+                    'reference' => $order->reference,
+                    'amount_naira' => number_format($order->total_amount_kobo / 100, 2),
+                    'is_legacy' => true,
+                    'support_email' => LaunchSetting::get('business.email'),
+                    'support_phone' => LaunchSetting::get('business.phone'),
+                ];
+            }
         }
 
         $canSubmitEvidence = in_array($order->payment_status, [Order::PAYMENT_AWAITING_PAYMENT], true)

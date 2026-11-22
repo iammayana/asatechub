@@ -127,4 +127,36 @@ class LaunchSetting extends Model
                !empty(trim((string)$accountName)) &&
                !empty(trim((string)$accountNumber));
     }
+
+    /**
+     * Atomically retrieves the configured receiving bank details in a single query.
+     * Returns null if any required field is missing or empty.
+     *
+     * @return array{bank_name: string, account_name: string, account_number: string}|null
+     */
+    public static function getActiveBankSnapshot(): ?array
+    {
+        $settings = static::whereIn('key', [
+            'bank_name', 'bank.name',
+            'account_name', 'bank.account_name',
+            'account_number', 'bank.account_number',
+        ])->get()->keyBy('key');
+
+        $bankName = $settings->get('bank_name')?->value
+            ?? $settings->get('bank.name')?->value;
+        $accountName = $settings->get('account_name')?->value
+            ?? $settings->get('bank.account_name')?->value;
+        $accountNumber = $settings->get('account_number')?->value
+            ?? $settings->get('bank.account_number')?->value;
+
+        if (empty(trim((string)$bankName)) || empty(trim((string)$accountName)) || empty(trim((string)$accountNumber))) {
+            return null;
+        }
+
+        return [
+            'bank_name' => trim((string)$bankName),
+            'account_name' => trim((string)$accountName),
+            'account_number' => trim((string)$accountNumber),
+        ];
+    }
 }
