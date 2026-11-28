@@ -334,4 +334,8 @@ Route::middleware(['auth', 'role:technician,owner'])->group(function () {
 Route::middleware(['auth', 'role:customer'])->group(function () {
     Route::get('/customer/dashboard', [CustomerDashboardController::class, 'index'])->name('customer.dashboard');
     Route::get('/customer/orders', [CustomerDashboardController::class, 'orders'])->name('customer.orders');
+    Route::get('/customer/services', [CustomerDashboardController::class, 'services'])->name('customer.services');
+    Route::get('/customer/addresses', [CustomerDashboardController::class, 'addresses'])->name('customer.addresses');
+    Route::get('/customer/support', [CustomerDashboardController::class, 'support'])->name('customer.support');
+    Route::get('/customer/profile', [CustomerDashboardController::class, 'profile'])->name('customer.profile');
 });

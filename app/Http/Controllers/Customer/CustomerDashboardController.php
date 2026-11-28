@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Customer;
 
 use App\Http\Controllers\Controller;
+use App\Models\LaunchSetting;
 use App\Models\Order;
 use App\Models\ServiceJob;
 use Illuminate\Http\JsonResponse;
@@ -144,6 +145,122 @@ class CustomerDashboardController extends Controller
 
         return Inertia::render('Customer/Orders', [
             'orders' => $orders,
+        ]);
+    }
+
+    /**
+     * Display the customer repair and service requests page.
+     * Enforces strict data ownership: customer sees only their own jobs.
+     */
+    public function services(Request $request): Response
+    {
+        $user = $request->user();
+
+        $jobs = ServiceJob::where('customer_id', $user->id)
+            ->orderBy('id', 'desc')
+            ->paginate(10)
+            ->through(fn (ServiceJob $j) => [
+                'reference' => $j->reference,
+                'device' => "{$j->device_brand} {$j->device_model}",
+                'category' => $j->category,
+                'service_type' => $j->service_type,
+                'status' => $j->status,
+                'priority' => $j->priority,
+                'reported_fault' => $j->reported_fault,
+                'created_at' => $j->created_at?->format('d M Y, h:i A'),
+                'created_date' => $j->created_at?->format('d M Y'),
+            ]);
+
+        return Inertia::render('Customer/Services', [
+            'jobs' => $jobs,
+        ]);
+    }
+
+    /**
+     * Display the customer delivery addresses view.
+     * Reflects v1.0 per-order delivery address operational reality without fabricating address-book CRUD.
+     */
+    public function addresses(Request $request): Response
+    {
+        $user = $request->user();
+
+        $recentAddresses = Order::where('user_id', $user->id)
+            ->where('fulfilment_type', 'delivery')
+            ->whereNotNull('delivery_address')
+            ->orderBy('id', 'desc')
+            ->get(['id', 'reference', 'delivery_address', 'delivery_city', 'delivery_state', 'created_at'])
+            ->unique(fn ($o) => trim(strtolower($o->delivery_address . ' ' . ($o->delivery_city ?? ''))))
+            ->take(5)
+            ->values()
+            ->map(fn ($o) => [
+                'order_reference' => $o->reference,
+                'full_address' => $o->delivery_address,
+                'city' => $o->delivery_city ?? '',
+                'state' => $o->delivery_state ?? 'Kaduna State',
+                'last_used_at' => $o->created_at?->format('d M Y'),
+            ]);
+
+        return Inertia::render('Customer/Addresses', [
+            'recent_addresses' => $recentAddresses,
+        ]);
+    }
+
+    /**
+     * Display the customer support & assistance hub.
+     * Renders authentic launch configuration details and clear roadmap disclosures.
+     */
+    public function support(Request $request): Response
+    {
+        $user = $request->user();
+
+        $phone = LaunchSetting::get('business.phone');
+        $whatsapp = LaunchSetting::get('business.whatsapp');
+        $email = LaunchSetting::get('business.email');
+        $address = LaunchSetting::get('business.address');
+
+        $recentOrderReferences = Order::where('user_id', $user->id)
+            ->orderBy('id', 'desc')
+            ->take(3)
+            ->pluck('reference')
+            ->values();
+
+        $recentJobReferences = ServiceJob::where('customer_id', $user->id)
+            ->orderBy('id', 'desc')
+            ->take(3)
+            ->pluck('reference')
+            ->values();
+
+        return Inertia::render('Customer/Support', [
+            'contact_info' => [
+                'phone' => $phone,
+                'whatsapp' => $whatsapp,
+                'email' => $email,
+                'address' => $address,
+            ],
+            'recent_order_references' => $recentOrderReferences,
+            'recent_job_references' => $recentJobReferences,
+        ]);
+    }
+
+    /**
+     * Display customer profile, security, and notification policies view.
+     * Strictly read-only verified account presentation with zero fake forms.
+     */
+    public function profile(Request $request): Response
+    {
+        $user = $request->user();
+
+        return Inertia::render('Customer/Profile', [
+            'customer' => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'phone' => $user->phone ?? '',
+                'is_verified' => $user->email_verified_at !== null,
+                'email_verified_at' => $user->email_verified_at?->format('d M Y, h:i A'),
+                'member_since' => $user->created_at?->format('F Y'),
+                'created_at_formatted' => $user->created_at?->format('d M Y'),
+            ],
         ]);
     }
 }

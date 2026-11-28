@@ -202,6 +202,8 @@
 .profile-field-row {
   display: flex;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
   padding: 0.65rem 0;
   border-bottom: 1px solid var(--color-border);
   font-size: 0.875rem;
@@ -215,4 +217,429 @@
 .profile-field-value {
   color: var(--color-ink);
   font-weight: 700;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+
+/* ==========================================================================
+   MILESTONE B — CUSTOMER PORTAL VISUAL ALIGNMENT STYLES
+   Governing Specs: customer-account-support.html & AGENTS.md §11
+   Tokens: Navy #050B50, Blue #0737A6, Cyan #00C8F8, Ink #0F172A
+   ========================================================================== */
+
+.customer-portal-wrap {
+  max-width: var(--container-max);
+  margin: 0 auto;
+  padding: 1.5rem 1rem 3.5rem;
+  box-sizing: border-box;
+}
+
+.customer-portal-grid {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+@media (max-width: 800px) {
+  .customer-portal-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Dedicated Navy Customer Account Sidebar */
+.customer-sidebar {
+  background: var(--color-navy);
+  color: #FFFFFF;
+  border-radius: var(--radius-md);
+  padding: 1.25rem 1rem;
+  box-shadow: 0 4px 16px rgba(5, 11, 80, 0.12);
+  position: sticky;
+  top: 1rem;
+}
+
+.customer-sidebar-header {
+  padding-bottom: 1rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  margin-bottom: 0.75rem;
+}
+
+.customer-sidebar-title {
+  margin: 0 0 0.25rem 0;
+  font-size: 1.125rem;
+  font-weight: 800;
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.customer-sidebar-user {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: #94A3B8;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.customer-nav-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.customer-nav-item {
+  margin: 0;
+}
+
+.customer-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: var(--radius-sm);
+  color: #CBD5E1;
+  text-decoration: none;
+  font-size: 0.875rem;
+  font-weight: 600;
+  min-height: var(--touch-target-min);
+  box-sizing: border-box;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.customer-nav-link:hover:not(.active) {
+  background-color: rgba(255, 255, 255, 0.08);
+  color: #FFFFFF;
+}
+
+.customer-nav-link:focus-visible {
+  outline: 2px solid var(--color-cyan);
+  outline-offset: 2px;
+}
+
+/* Cyan Active Navigation Pill per customer-account-support.html */
+.customer-nav-link.active {
+  background-color: var(--color-cyan);
+  color: #04263A;
+  font-weight: 800;
+}
+
+.customer-nav-link.active .customer-nav-icon {
+  color: #04263A;
+  stroke: #04263A;
+}
+
+.customer-nav-icon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  color: currentColor;
+  stroke-width: 2;
+}
+
+.customer-sidebar-footer {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.customer-logout-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+  padding: 0.5rem 0.85rem;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #FCA5A5;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  min-height: var(--touch-target-min);
+  box-sizing: border-box;
+  text-decoration: none;
+  transition: background-color 0.15s ease;
+}
+
+.customer-logout-btn:hover {
+  background: rgba(239, 68, 68, 0.15);
+  border-color: #EF4444;
+}
+
+/* Mobile Portal Bar & Toggle */
+.customer-mobile-bar {
+  display: none;
+  background: var(--color-navy);
+  color: #FFFFFF;
+  border-radius: var(--radius-md);
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: 0 2px 8px rgba(5, 11, 80, 0.1);
+}
+
+@media (max-width: 800px) {
+  .customer-mobile-bar {
+    display: flex;
+  }
+  .customer-sidebar.desktop-only {
+    display: none;
+  }
+}
+
+.customer-mobile-menu-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  border-radius: 999px;
+  background: var(--color-cyan);
+  color: #04263A;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  border: none;
+  cursor: pointer;
+  min-height: var(--touch-target-min);
+  box-sizing: border-box;
+}
+
+.customer-mobile-menu-btn:focus-visible {
+  outline: 2px solid #FFFFFF;
+}
+
+/* Customer Portal Scoped Responsive Grids & 44px Touch Targets */
+.customer-portal-wrap .btn {
+  min-height: var(--touch-target-min);
+}
+
+.customer-portal-wrap .customer-back-link,
+.customer-portal-wrap .section-link,
+.customer-portal-wrap .customer-inline-link,
+.customer-portal-wrap .order-ref {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target-min);
+  box-sizing: border-box;
+}
+
+.customer-portal-wrap .customer-chip-link {
+  min-height: var(--touch-target-min);
+  padding: 0.5rem 0.85rem;
+  box-sizing: border-box;
+}
+
+.customer-portal-content,
+.account-grid > div {
+  min-width: 0;
+}
+
+.customer-portal-wrap code {
+  overflow-wrap: anywhere;
+}
+
+.portal-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: 1rem;
+}
+
+@media (max-width: 480px) {
+  .customer-portal-wrap {
+    padding: 1rem 0.75rem 2.5rem;
+  }
+  .portal-card {
+    padding: 1rem;
+  }
+  .portal-info-box {
+    padding: 0.875rem 1rem;
+  }
+}
+
+/* Mobile Customer Drawer Modal */
+.customer-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(15, 23, 42, 0.6);
+  backdrop-filter: blur(2px);
+  z-index: 1000;
+  display: flex;
+  justify-content: flex-start;
+}
+
+.customer-drawer-content {
+  background: var(--color-navy);
+  color: #FFFFFF;
+  width: 280px;
+  max-width: 85vw;
+  height: 100%;
+  padding: 1.5rem 1.25rem;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 4px 0 24px rgba(0, 0, 0, 0.3);
+  overflow-y: auto;
+}
+
+.customer-drawer-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  margin-bottom: 1rem;
+}
+
+.customer-drawer-close {
+  background: transparent;
+  border: none;
+  color: #FFFFFF;
+  font-size: 1.25rem;
+  cursor: pointer;
+  padding: 0.5rem;
+  border-radius: var(--radius-sm);
+  min-width: 44px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.customer-drawer-close:focus-visible {
+  outline: 2px solid var(--color-cyan);
+}
+
+/* Elevated Portal Cards */
+.portal-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  box-sizing: border-box;
+}
+
+.portal-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.portal-card-title {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 800;
+  color: var(--color-navy);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.portal-info-box {
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: 1rem 1.25rem;
+  margin-bottom: 1.25rem;
+  box-sizing: border-box;
+}
+
+.portal-advisory-banner {
+  background: #FFFBEB;
+  border: 1px solid #FDE68A;
+  border-radius: var(--radius-sm);
+  padding: 1rem 1.25rem;
+  margin-bottom: 1.5rem;
+  color: #92400E;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  box-sizing: border-box;
+}
+
+.portal-table-container {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.portal-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.portal-table th {
+  text-align: left;
+  padding: 0.75rem 0.85rem;
+  background: var(--color-surface-alt);
+  color: var(--color-muted);
+  font-weight: 700;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.portal-table td {
+  padding: 0.85rem;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-ink);
+  vertical-align: middle;
+}
+
+.portal-table tr:hover td {
+  background-color: rgba(248, 250, 252, 0.7);
+}
+
+.portal-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: capitalize;
+  white-space: nowrap;
+}
+
+.portal-badge.badge-success {
+  background-color: #DCFCE7;
+  color: #166534;
+  border: 1px solid #BBF7D0;
+}
+
+.portal-badge.badge-warning {
+  background-color: #FEF3C7;
+  color: #92400E;
+  border: 1px solid #FDE68A;
+}
+
+.portal-badge.badge-danger {
+  background-color: #FEE2E2;
+  color: #991B1B;
+  border: 1px solid #FECACA;
+}
+
+.portal-badge.badge-neutral {
+  background-color: #F1F5F9;
+  color: #475569;
+  border: 1px solid #E2E8F0;
+}
+
+.portal-badge.badge-cyan {
+  background-color: #E0F7FF;
+  color: #075985;
+  border: 1px solid #BAE6FD;
 }
