@@ -415,21 +415,21 @@ export default function StorefrontLayout({ children }: StorefrontLayoutProps) {
 
             <div>
               <h4 style={{ color: 'var(--color-navy)', margin: '0 0 12px 0' }}>Shop Categories</h4>
-              <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '14px' }}>
-                <li><Link href="/shop?category=laptops" style={{ color: 'var(--color-ink)', textDecoration: 'none' }}>Laptops</Link></li>
-                <li><Link href="/shop?category=desktops" style={{ color: 'var(--color-ink)', textDecoration: 'none' }}>Desktop Computers</Link></li>
-                <li><Link href="/shop?category=projectors" style={{ color: 'var(--color-ink)', textDecoration: 'none' }}>Projectors</Link></li>
-                <li><Link href="/shop?category=printers" style={{ color: 'var(--color-ink)', textDecoration: 'none' }}>Printers</Link></li>
-                <li><Link href="/shop?category=accessories" style={{ color: 'var(--color-ink)', textDecoration: 'none' }}>Computer Accessories</Link></li>
+              <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '2px', fontSize: '14px' }}>
+                <li><Link href="/shop?category=laptops" style={{ color: 'var(--color-ink)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', minHeight: 'var(--touch-target-min)', minWidth: 'var(--touch-target-min)' }}>Laptops</Link></li>
+                <li><Link href="/shop?category=desktops" style={{ color: 'var(--color-ink)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', minHeight: 'var(--touch-target-min)', minWidth: 'var(--touch-target-min)' }}>Desktop Computers</Link></li>
+                <li><Link href="/shop?category=projectors" style={{ color: 'var(--color-ink)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', minHeight: 'var(--touch-target-min)', minWidth: 'var(--touch-target-min)' }}>Projectors</Link></li>
+                <li><Link href="/shop?category=printers" style={{ color: 'var(--color-ink)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', minHeight: 'var(--touch-target-min)', minWidth: 'var(--touch-target-min)' }}>Printers</Link></li>
+                <li><Link href="/shop?category=accessories" style={{ color: 'var(--color-ink)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', minHeight: 'var(--touch-target-min)', minWidth: 'var(--touch-target-min)' }}>Computer Accessories</Link></li>
               </ul>
             </div>
 
             <div>
               <h4 style={{ color: 'var(--color-navy)', margin: '0 0 12px 0' }}>Customer Service</h4>
-              <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '14px' }}>
-                <li><Link href="/orders/track" style={{ color: 'var(--color-ink)', textDecoration: 'none' }}>Track My Order</Link></li>
-                <li><a href="#services" style={{ color: 'var(--color-ink)', textDecoration: 'none' }}>Repair & Maintenance</a></li>
-                <li><span style={{ color: 'var(--color-muted)' }}>Manual Bank Transfer Verification</span></li>
+              <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '2px', fontSize: '14px' }}>
+                <li><Link href="/orders/track" style={{ color: 'var(--color-ink)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', minHeight: 'var(--touch-target-min)', minWidth: 'var(--touch-target-min)' }}>Track My Order</Link></li>
+                <li><a href="#services" style={{ color: 'var(--color-ink)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', minHeight: 'var(--touch-target-min)', minWidth: 'var(--touch-target-min)' }}>Repair & Maintenance</a></li>
+                <li><span style={{ color: 'var(--color-muted)', display: 'inline-flex', alignItems: 'center', minHeight: 'var(--touch-target-min)' }}>Manual Bank Transfer Verification</span></li>
               </ul>
             </div>
 

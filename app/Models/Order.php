@@ -74,8 +74,10 @@ class Order extends Model
         'is_delayed',
         'delay_reason',
         'delay_new_eta',
+        'promised_eta',
         'delay_customer_message',
         'delayed_at',
+        'delay_resolved_at',
         'cancellation_requested',
         'cancellation_request_reason',
         'cancellation_requested_at',
@@ -86,11 +88,17 @@ class Order extends Model
         'expires_at',
         'paid_at',
         'dispatched_at',
+        'ready_for_collection_at',
+        'failed_attempts_count',
         'delivered_at',
+        'received_by_name',
+        'customer_confirmed_receipt_at',
         'collected_at',
         'cancelled_at',
         'cancellation_reason',
         'internal_notes',
+        'fulfilment_cycle',
+        'redelivery_count',
     ];
 
     /**
@@ -113,14 +121,20 @@ class Order extends Model
         'total_amount_kobo' => 'integer',
         'is_delayed' => 'boolean',
         'cancellation_requested' => 'boolean',
+        'failed_attempts_count' => 'integer',
+        'redelivery_count' => 'integer',
         'expires_at' => 'datetime',
         'paid_at' => 'datetime',
         'dispatched_at' => 'datetime',
+        'ready_for_collection_at' => 'datetime',
         'delivered_at' => 'datetime',
+        'customer_confirmed_receipt_at' => 'datetime',
         'collected_at' => 'datetime',
         'cancelled_at' => 'datetime',
         'delayed_at' => 'datetime',
+        'delay_resolved_at' => 'datetime',
         'delay_new_eta' => 'datetime',
+        'promised_eta' => 'datetime',
         'cancellation_requested_at' => 'datetime',
     ];
 
@@ -194,6 +208,18 @@ class Order extends Model
     public function handovers(): HasMany
     {
         return $this->hasMany(OrderHandover::class)->orderBy('created_at', 'desc');
+    }
+
+    public function deliveryProblems(): HasMany
+    {
+        return $this->hasMany(DeliveryProblem::class)->orderBy('created_at', 'desc');
+    }
+
+    public function openDeliveryProblem(): HasOne
+    {
+        return $this->hasOne(DeliveryProblem::class)
+            ->whereIn('status', DeliveryProblem::OPEN_STATUSES)
+            ->latest('created_at');
     }
 
     public function getSubtotalMoneyAttribute(): Money
@@ -275,7 +301,7 @@ class Order extends Model
         return $this->isPaid()
             && $this->fulfilment_type === 'delivery'
             && in_array($this->fulfilment_status, [self::FULFILMENT_PACKED, self::FULFILMENT_READY], true)
-            && $this->stock_reservation_status !== self::STOCK_DEDUCTED;
+            && ($this->stock_reservation_status !== self::STOCK_DEDUCTED || $this->fulfilment_cycle === 'redelivery');
     }
 
     public function canHandover(): bool
@@ -283,7 +309,64 @@ class Order extends Model
         return $this->isPaid()
             && $this->fulfilment_type === 'collection'
             && $this->fulfilment_status === self::FULFILMENT_READY_FOR_COLLECTION
-            && $this->stock_reservation_status !== self::STOCK_DEDUCTED;
+            && $this->stock_reservation_status !== self::STOCK_DEDUCTED
+            && !$this->hasOpenDeliveryProblem();
+    }
+
+    public function hasOpenDeliveryProblem(): bool
+    {
+        if ($this->relationLoaded('deliveryProblems')) {
+            return $this->deliveryProblems->contains(fn (DeliveryProblem $problem) => $problem->isOpen());
+        }
+
+        return $this->deliveryProblems()->whereIn('status', DeliveryProblem::OPEN_STATUSES)->exists();
+    }
+
+    public function canMarkDelayed(): bool
+    {
+        return $this->isPaid()
+            && in_array($this->fulfilment_status, [
+                self::FULFILMENT_PROCESSING,
+                self::FULFILMENT_PICKING,
+                self::FULFILMENT_PACKED,
+                self::FULFILMENT_READY,
+                self::FULFILMENT_READY_FOR_COLLECTION,
+                self::FULFILMENT_SHIPPED,
+            ], true);
+    }
+
+    public function canMarkDelivered(): bool
+    {
+        return $this->isPaid()
+            && $this->fulfilment_type === 'delivery'
+            && $this->fulfilment_status === self::FULFILMENT_SHIPPED;
+    }
+
+    public function canRecordFailedAttempt(): bool
+    {
+        return $this->isPaid()
+            && $this->fulfilment_type === 'delivery'
+            && $this->fulfilment_status === self::FULFILMENT_SHIPPED;
+    }
+
+    public function canReportDeliveryProblem(bool $isStaff = false): bool
+    {
+        if (!$this->isPaid() || $this->hasOpenDeliveryProblem()) {
+            return false;
+        }
+
+        $eligibleStatuses = [
+            self::FULFILMENT_SHIPPED,
+            self::FULFILMENT_DELIVERED,
+            self::FULFILMENT_COLLECTED,
+        ];
+
+        // Collection-counter discrepancies before handover (FULFILMENT-REPORTS-SPEC §5)
+        if ($this->fulfilment_type === 'collection' && $this->fulfilment_status === self::FULFILMENT_READY_FOR_COLLECTION) {
+            $eligibleStatuses[] = self::FULFILMENT_READY_FOR_COLLECTION;
+        }
+
+        return in_array($this->fulfilment_status, $eligibleStatuses, true);
     }
 
     public function recordStatusHistory(

@@ -7,16 +7,25 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\DispatchOrderRequest;
 use App\Http\Requests\Admin\ExecuteProductHandoverRequest;
+use App\Http\Requests\Admin\MarkOrderDeliveredRequest;
+use App\Http\Requests\Admin\RecordDeliveryUpdateRequest;
+use App\Http\Requests\Admin\RecordFulfilmentDelayRequest;
 use App\Http\Requests\Admin\RecordItemPickRequest;
+use App\Http\Requests\Admin\TriageDeliveryProblemRequest;
 use App\Http\Requests\Admin\VerifyCollectionCodeRequest;
+use App\Http\Requests\StoreDeliveryProblemRequest;
+use App\Models\DeliveryProblem;
 use App\Models\Order;
 use App\Models\OrderCollectionCode;
+use App\Services\DeliveryProblemService;
 use App\Services\OrderFulfilmentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class OrderFulfilmentController extends Controller
 {
@@ -35,7 +44,7 @@ class OrderFulfilmentController extends Controller
 
         $query = Order::query()
             ->where('payment_status', Order::PAYMENT_PAID)
-            ->with(['items.product', 'activeCollectionCode']);
+            ->with(['items.product', 'activeCollectionCode', 'deliveryProblems']);
 
         if ($type && in_array($type, ['delivery', 'collection'], true)) {
             $query->where('fulfilment_type', $type);
@@ -60,6 +69,8 @@ class OrderFulfilmentController extends Controller
                 Order::FULFILMENT_READY_FOR_COLLECTION,
             ]),
             'shipped' => $query->where('fulfilment_status', Order::FULFILMENT_SHIPPED),
+            'delayed' => $query->where('is_delayed', true),
+            'problems' => $query->whereHas('deliveryProblems', fn ($q) => $q->whereIn('status', DeliveryProblem::OPEN_STATUSES)),
             'completed' => $query->whereIn('fulfilment_status', [
                 Order::FULFILMENT_DELIVERED,
                 Order::FULFILMENT_COLLECTED,
@@ -89,6 +100,8 @@ class OrderFulfilmentController extends Controller
                 Order::FULFILMENT_READY_FOR_COLLECTION,
             ])->count(),
             'shipped' => (clone $baseCountQuery)->where('fulfilment_status', Order::FULFILMENT_SHIPPED)->count(),
+            'delayed' => (clone $baseCountQuery)->where('is_delayed', true)->count(),
+            'problems' => (clone $baseCountQuery)->whereHas('deliveryProblems', fn ($q) => $q->whereIn('status', DeliveryProblem::OPEN_STATUSES))->count(),
             'completed' => (clone $baseCountQuery)->whereIn('fulfilment_status', [
                 Order::FULFILMENT_DELIVERED,
                 Order::FULFILMENT_COLLECTED,
@@ -104,6 +117,11 @@ class OrderFulfilmentController extends Controller
                 'fulfilment_type' => $order->fulfilment_type,
                 'fulfilment_status' => $order->fulfilment_status,
                 'stock_reservation_status' => $order->stock_reservation_status,
+                'fulfilment_cycle' => $order->fulfilment_cycle,
+                'is_delayed' => (bool) $order->is_delayed,
+                'delay_reason' => $order->delay_reason,
+                'delay_new_eta' => $order->delay_new_eta?->format('d M Y'),
+                'open_problems_count' => $order->deliveryProblems->filter(fn ($p) => $p->isOpen())->count(),
                 'total_amount_naira' => number_format($order->total_amount_kobo / 100, 2),
                 'items_count' => $order->items->count(),
                 'total_units' => $order->items->sum('quantity'),
@@ -134,6 +152,9 @@ class OrderFulfilmentController extends Controller
                 'statusHistory' => fn ($q) => $q->orderBy('created_at', 'asc'),
                 'activeCollectionCode',
                 'handover.staffUser',
+                'deliveryProblems.affectedOrderItem',
+                'deliveryProblems.triagedByUser',
+                'deliveryProblems.resolvedByUser',
             ])
             ->firstOrFail();
 
@@ -152,9 +173,28 @@ class OrderFulfilmentController extends Controller
                 'delivery_state' => $order->delivery_state,
                 'fulfilment_status' => $order->fulfilment_status,
                 'stock_reservation_status' => $order->stock_reservation_status,
+                'fulfilment_cycle' => $order->fulfilment_cycle,
+                'redelivery_count' => $order->redelivery_count,
+                'is_delayed' => (bool) $order->is_delayed,
+                'delay_reason' => $order->delay_reason,
+                'delay_reason_label' => $order->delay_reason
+                    ? (OrderFulfilmentService::DELAY_REASONS[$order->delay_reason] ?? $order->delay_reason)
+                    : null,
+                'delay_new_eta' => $order->delay_new_eta?->format('d M Y, H:i'),
+                'delay_new_eta_date' => $order->delay_new_eta?->format('Y-m-d'),
+                'promised_eta' => $order->promised_eta?->format('d M Y, H:i'),
+                'promised_eta_date' => $order->promised_eta?->format('Y-m-d'),
+                'delay_customer_message' => $order->delay_customer_message,
+                'delayed_at' => $order->delayed_at?->format('d M Y, H:i'),
+                'delay_resolved_at' => $order->delay_resolved_at?->format('d M Y, H:i'),
                 'courier_name' => $order->courier_name,
                 'courier_tracking_reference' => $order->courier_tracking_reference,
                 'dispatched_at' => $order->dispatched_at?->format('d M Y, H:i'),
+                'ready_for_collection_at' => $order->ready_for_collection_at?->format('d M Y, H:i'),
+                'failed_attempts_count' => $order->failed_attempts_count,
+                'delivered_at' => $order->delivered_at?->format('d M Y, H:i'),
+                'received_by_name' => $order->received_by_name,
+                'customer_confirmed_receipt_at' => $order->customer_confirmed_receipt_at?->format('d M Y, H:i'),
                 'collected_at' => $order->collected_at?->format('d M Y, H:i'),
                 'paid_at' => $order->paid_at?->format('d M Y, H:i'),
                 'created_at' => $order->created_at->format('d M Y, H:i'),
@@ -171,8 +211,11 @@ class OrderFulfilmentController extends Controller
                 ]),
                 'history' => $order->statusHistory->map(fn ($h) => [
                     'id' => $h->id,
+                    'status_type' => $h->status_type,
                     'from_status' => $h->from_status,
                     'to_status' => $h->to_status,
+                    'delay_reason' => $h->delay_reason,
+                    'new_eta' => $h->new_eta?->format('d M Y, H:i'),
                     'customer_message' => $h->customer_message,
                     'internal_note' => $h->internal_note,
                     'actor_role' => $h->actor_role,
@@ -183,7 +226,38 @@ class OrderFulfilmentController extends Controller
                 'can_mark_ready' => $order->canMarkReady(),
                 'can_dispatch' => $order->canDispatch(),
                 'can_handover' => $order->canHandover(),
+                'can_mark_delayed' => $order->canMarkDelayed(),
+                'can_mark_delivered' => $order->canMarkDelivered(),
+                'can_record_failed_attempt' => $order->canRecordFailedAttempt(),
+                'has_open_delivery_problem' => $order->hasOpenDeliveryProblem(),
+                'can_report_counter_problem' => $order->canReportDeliveryProblem(true),
             ],
+            'deliveryProblems' => $order->deliveryProblems->map(fn (DeliveryProblem $problem) => [
+                'id' => $problem->id,
+                'reference' => $problem->reference,
+                'problem_type' => $problem->problem_type,
+                'problem_type_label' => $problem->problem_type_label,
+                'affected_order_item_id' => $problem->affected_order_item_id,
+                'affected_product_name' => $problem->affectedOrderItem?->product_name,
+                'submitted_by_actor_type' => $problem->submitted_by_actor_type,
+                'description' => $problem->description,
+                'status' => $problem->status,
+                'is_open' => $problem->isOpen(),
+                'triage_decision' => $problem->triage_decision,
+                'triage_notes' => $problem->triage_notes,
+                'customer_resolution_note' => $problem->customer_resolution_note,
+                'triaged_by_name' => $problem->triagedByUser?->name,
+                'triaged_at' => $problem->triaged_at?->format('d M Y, H:i'),
+                'resolved_by_name' => $problem->resolvedByUser?->name,
+                'resolved_at' => $problem->resolved_at?->format('d M Y, H:i'),
+                'created_at' => $problem->created_at?->format('d M Y, H:i'),
+                'evidence_files' => collect($problem->evidence_paths ?? [])->values()->map(fn ($file, $idx) => [
+                    'index' => $idx,
+                    'name' => $file['original_name'] ?? "evidence-{$idx}",
+                    'mime' => $file['mime'] ?? 'application/octet-stream',
+                    'download_url' => "/admin/fulfilment/problems/{$problem->reference}/evidence/{$idx}",
+                ])->all(),
+            ]),
             'collectionCodeStatus' => $activeCode ? [
                 'id' => $activeCode->id,
                 'status' => $activeCode->status,
@@ -343,6 +417,213 @@ class OrderFulfilmentController extends Controller
                 'staff_name' => $order->handover->staffUser?->name,
                 'is_owner_override' => $order->handover->is_owner_override,
             ] : null,
+        ]);
+    }
+
+    /**
+     * Record a parallel Delayed status update with mandatory reason and revised ETA.
+     */
+    public function markDelayed(RecordFulfilmentDelayRequest $request, Order $order): RedirectResponse
+    {
+        $this->fulfilmentService->markDelayed($order, $request->validated(), $request->user());
+
+        return redirect()->route('admin.fulfilment.show', $order->reference)
+            ->with('success', "Delay notice recorded for {$order->reference} and customer notification queued.");
+    }
+
+    /**
+     * Record an append-only transit update, failed delivery attempt, or controlled delay resumption.
+     */
+    public function recordDeliveryUpdate(RecordDeliveryUpdateRequest $request, Order $order): RedirectResponse
+    {
+        $this->fulfilmentService->recordDeliveryUpdate($order, $request->validated(), $request->user());
+
+        return redirect()->route('admin.fulfilment.show', $order->reference)
+            ->with('success', "Delivery update appended to order {$order->reference}.");
+    }
+
+    /**
+     * Mark a shipped delivery order as Delivered with required timestamp.
+     */
+    public function markDelivered(MarkOrderDeliveredRequest $request, Order $order): RedirectResponse
+    {
+        $this->fulfilmentService->markDelivered($order, $request->validated(), $request->user());
+
+        return redirect()->route('admin.fulfilment.show', $order->reference)
+            ->with('success', "Order {$order->reference} marked as Delivered.");
+    }
+
+    /**
+     * Dedicated Delayed Orders & Delivery Problem Triage workbench.
+     */
+    public function problemsIndex(Request $request): Response
+    {
+        $statusFilter = $request->query('status', 'open');
+        $search = $request->query('search');
+
+        $problemsQuery = DeliveryProblem::query()
+            ->with(['order', 'affectedOrderItem', 'triagedByUser', 'resolvedByUser']);
+
+        if ($search) {
+            $problemsQuery->where(function ($q) use ($search) {
+                $q->where('reference', 'like', "%{$search}%")
+                    ->orWhereHas('order', function ($oq) use ($search) {
+                        $oq->where('reference', 'like', "%{$search}%")
+                            ->orWhere('customer_name', 'like', "%{$search}%");
+                    });
+            });
+        }
+
+        match ($statusFilter) {
+            'open' => $problemsQuery->whereIn('status', DeliveryProblem::OPEN_STATUSES),
+            'reported' => $problemsQuery->where('status', DeliveryProblem::STATUS_REPORTED),
+            'investigating' => $problemsQuery->where('status', DeliveryProblem::STATUS_INVESTIGATING),
+            'redeliver' => $problemsQuery->where('triage_decision', DeliveryProblem::DECISION_REDELIVER),
+            'replace' => $problemsQuery->where('triage_decision', DeliveryProblem::DECISION_REPLACE),
+            'refund' => $problemsQuery->where('triage_decision', DeliveryProblem::DECISION_REFUND),
+            'resolved' => $problemsQuery->whereIn('status', [DeliveryProblem::STATUS_RESOLVED, DeliveryProblem::STATUS_CLOSED]),
+            default => null,
+        };
+
+        $problems = $problemsQuery->orderBy('created_at', 'desc')
+            ->paginate(15)
+            ->withQueryString();
+
+        $delayedOrders = Order::query()
+            ->where('payment_status', Order::PAYMENT_PAID)
+            ->where('is_delayed', true)
+            ->orderBy('delayed_at', 'desc')
+            ->limit(25)
+            ->get()
+            ->map(fn (Order $o) => [
+                'reference' => $o->reference,
+                'customer_name' => $o->customer_name,
+                'fulfilment_type' => $o->fulfilment_type,
+                'fulfilment_status' => $o->fulfilment_status,
+                'delay_reason' => $o->delay_reason,
+                'delay_reason_label' => OrderFulfilmentService::DELAY_REASONS[$o->delay_reason] ?? $o->delay_reason,
+                'delay_new_eta' => $o->delay_new_eta?->format('d M Y'),
+                'delayed_at' => $o->delayed_at?->format('d M Y, H:i'),
+                'delay_customer_message' => $o->delay_customer_message,
+            ]);
+
+        $counts = [
+            'open' => DeliveryProblem::whereIn('status', DeliveryProblem::OPEN_STATUSES)->count(),
+            'reported' => DeliveryProblem::where('status', DeliveryProblem::STATUS_REPORTED)->count(),
+            'investigating' => DeliveryProblem::where('status', DeliveryProblem::STATUS_INVESTIGATING)->count(),
+            'redeliver' => DeliveryProblem::where('triage_decision', DeliveryProblem::DECISION_REDELIVER)->count(),
+            'replace' => DeliveryProblem::where('triage_decision', DeliveryProblem::DECISION_REPLACE)->count(),
+            'refund' => DeliveryProblem::where('triage_decision', DeliveryProblem::DECISION_REFUND)->count(),
+            'resolved' => DeliveryProblem::whereIn('status', [DeliveryProblem::STATUS_RESOLVED, DeliveryProblem::STATUS_CLOSED])->count(),
+            'all' => DeliveryProblem::count(),
+            'delayed_active' => Order::where('payment_status', Order::PAYMENT_PAID)->where('is_delayed', true)->count(),
+        ];
+
+        return Inertia::render('Admin/Fulfilment/Problems', [
+            'problems' => $problems->through(fn (DeliveryProblem $problem) => [
+                'id' => $problem->id,
+                'reference' => $problem->reference,
+                'order_reference' => $problem->order?->reference,
+                'customer_name' => $problem->order?->customer_name,
+                'fulfilment_type' => $problem->order?->fulfilment_type,
+                'fulfilment_status' => $problem->order?->fulfilment_status,
+                'problem_type' => $problem->problem_type,
+                'problem_type_label' => $problem->problem_type_label,
+                'affected_product_name' => $problem->affectedOrderItem?->product_name,
+                'description' => $problem->description,
+                'status' => $problem->status,
+                'is_open' => $problem->isOpen(),
+                'triage_decision' => $problem->triage_decision,
+                'triage_notes' => $problem->triage_notes,
+                'customer_resolution_note' => $problem->customer_resolution_note,
+                'triaged_by_name' => $problem->triagedByUser?->name,
+                'triaged_at' => $problem->triaged_at?->format('d M Y, H:i'),
+                'resolved_by_name' => $problem->resolvedByUser?->name,
+                'resolved_at' => $problem->resolved_at?->format('d M Y, H:i'),
+                'created_at' => $problem->created_at?->format('d M Y, H:i'),
+                'evidence_count' => count($problem->evidence_paths ?? []),
+            ]),
+            'delayedOrders' => $delayedOrders,
+            'filters' => [
+                'status' => $statusFilter,
+                'search' => $search,
+            ],
+            'counts' => $counts,
+        ]);
+    }
+
+    /**
+     * Log a problem reported at the collection counter or by staff, blocking handover until resolved.
+     */
+    public function reportCounterProblem(
+        StoreDeliveryProblemRequest $request,
+        Order $order,
+        DeliveryProblemService $problemService
+    ): RedirectResponse {
+        $problem = $problemService->reportProblem(
+            $order,
+            $request->validated(),
+            $request->file('evidence_files', []),
+            $request->user(),
+            'staff'
+        );
+
+        return redirect()->route('admin.fulfilment.show', $order->reference)
+            ->with('success', "Problem {$problem->reference} logged and routed to triage. Handover is held until resolved.");
+    }
+
+    /**
+     * Save staff triage decision (Investigate / Redeliver / Replace / Refund).
+     */
+    public function triageProblem(
+        TriageDeliveryProblemRequest $request,
+        DeliveryProblem $problem,
+        DeliveryProblemService $problemService
+    ): RedirectResponse {
+        $updated = $problemService->triageProblem($problem, $request->validated(), $request->user());
+
+        return redirect()->back()
+            ->with('success', "Problem {$updated->reference} triaged as " . strtoupper((string) $updated->triage_decision) . '.');
+    }
+
+    /**
+     * Mark a delivery problem as Resolved after follow-up actions complete.
+     */
+    public function resolveProblem(
+        Request $request,
+        DeliveryProblem $problem,
+        DeliveryProblemService $problemService
+    ): RedirectResponse {
+        $validated = $request->validate([
+            'customer_resolution_note' => ['required', 'string', 'min:10', 'max:1500'],
+            'triage_notes' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $resolved = $problemService->resolveProblem($problem, $validated, $request->user());
+
+        return redirect()->back()
+            ->with('success', "Problem {$resolved->reference} marked as Resolved.");
+    }
+
+    /**
+     * Stream private problem evidence file to authorized Owner/Sales staff only.
+     */
+    public function downloadProblemEvidence(DeliveryProblem $problem, int $index): StreamedResponse
+    {
+        $files = $problem->evidence_paths ?? [];
+        if (!isset($files[$index])) {
+            abort(404, 'Evidence attachment not found.');
+        }
+
+        $file = $files[$index];
+        $path = $file['path'] ?? null;
+        if (!$path || !Storage::disk('private')->exists($path)) {
+            abort(404, 'Evidence file missing from private storage.');
+        }
+
+        return Storage::disk('private')->response($path, $file['original_name'] ?? "problem-evidence-{$index}", [
+            'Content-Type' => $file['mime'] ?? 'application/octet-stream',
+            'X-Content-Type-Options' => 'nosniff',
         ]);
     }
 }

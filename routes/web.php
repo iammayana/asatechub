@@ -69,6 +69,14 @@ Route::post('/orders/{reference}/evidence', [OrderTrackingController::class, 'su
     ->name('orders.evidence');
 Route::post('/orders/{reference}/cancel', [OrderTrackingController::class, 'cancel'])
     ->name('orders.cancel');
+Route::post('/orders/{reference}/confirm-delivery', [OrderTrackingController::class, 'confirmDeliveryReceived'])
+    ->middleware('throttle:15,1')
+    ->name('orders.confirm-delivery');
+Route::post('/orders/{reference}/delivery-problems', [OrderTrackingController::class, 'reportDeliveryProblem'])
+    ->middleware('throttle:10,1')
+    ->name('orders.delivery-problems.store');
+Route::get('/orders/{reference}/delivery-problems/{problem:reference}/evidence/{index}', [OrderTrackingController::class, 'downloadProblemEvidence'])
+    ->name('orders.delivery-problems.evidence');
 
 // Paid-Only Receipt Route
 Route::get('/orders/{reference}/receipt', [ReceiptController::class, 'show'])->name('orders.receipt');
@@ -275,14 +283,25 @@ Route::middleware(['auth', 'role:owner,sales'])->group(function () {
     Route::post('/admin/services/{reference}/toggle-collection-hold', [\App\Http\Controllers\Admin\ServiceHandoverController::class, 'toggleHold'])->name('admin.services.handover.toggle-hold');
     Route::post('/admin/services/{reference}/reissue-collection-code', [\App\Http\Controllers\Admin\ServiceHandoverController::class, 'reissueCode'])->name('admin.services.handover.reissue-code');
 
-    // Phase 4 — Stage 4.1 Product Fulfilment Queue & Operations (Owner/Sales)
+    // Phase 4 — Stage 4.1 & 4.2 Product Fulfilment Queue, Triage & Reports (Owner/Sales)
     Route::get('/admin/fulfilment', [\App\Http\Controllers\Admin\OrderFulfilmentController::class, 'index'])->name('admin.fulfilment.index');
+    Route::get('/admin/fulfilment/problems', [\App\Http\Controllers\Admin\OrderFulfilmentController::class, 'problemsIndex'])->name('admin.fulfilment.problems.index');
+    Route::post('/admin/fulfilment/problems/{problem:reference}/triage', [\App\Http\Controllers\Admin\OrderFulfilmentController::class, 'triageProblem'])->name('admin.fulfilment.problems.triage');
+    Route::post('/admin/fulfilment/problems/{problem:reference}/resolve', [\App\Http\Controllers\Admin\OrderFulfilmentController::class, 'resolveProblem'])->name('admin.fulfilment.problems.resolve');
+    Route::get('/admin/fulfilment/problems/{problem:reference}/evidence/{index}', [\App\Http\Controllers\Admin\OrderFulfilmentController::class, 'downloadProblemEvidence'])->name('admin.fulfilment.problems.evidence');
+    Route::get('/admin/fulfilment/reports', [\App\Http\Controllers\Admin\FulfilmentReportController::class, 'index'])->name('admin.fulfilment.reports.index');
+    Route::get('/admin/fulfilment/reports/export/csv', [\App\Http\Controllers\Admin\FulfilmentReportController::class, 'exportCsv'])->name('admin.fulfilment.reports.export.csv');
+    Route::get('/admin/fulfilment/reports/export/pdf', [\App\Http\Controllers\Admin\FulfilmentReportController::class, 'exportPdf'])->name('admin.fulfilment.reports.export.pdf');
     Route::get('/admin/fulfilment/{order:reference}', [\App\Http\Controllers\Admin\OrderFulfilmentController::class, 'show'])->name('admin.fulfilment.show');
     Route::post('/admin/fulfilment/{order:reference}/start-picking', [\App\Http\Controllers\Admin\OrderFulfilmentController::class, 'startPicking'])->name('admin.fulfilment.start-picking');
     Route::post('/admin/fulfilment/{order:reference}/record-pick', [\App\Http\Controllers\Admin\OrderFulfilmentController::class, 'recordPick'])->name('admin.fulfilment.record-pick');
     Route::post('/admin/fulfilment/{order:reference}/pack', [\App\Http\Controllers\Admin\OrderFulfilmentController::class, 'pack'])->name('admin.fulfilment.pack');
     Route::post('/admin/fulfilment/{order:reference}/mark-ready', [\App\Http\Controllers\Admin\OrderFulfilmentController::class, 'markReady'])->name('admin.fulfilment.mark-ready');
     Route::post('/admin/fulfilment/{order:reference}/dispatch', [\App\Http\Controllers\Admin\OrderFulfilmentController::class, 'dispatch'])->name('admin.fulfilment.dispatch');
+    Route::post('/admin/fulfilment/{order:reference}/delay', [\App\Http\Controllers\Admin\OrderFulfilmentController::class, 'markDelayed'])->name('admin.fulfilment.delay');
+    Route::post('/admin/fulfilment/{order:reference}/delivery-updates', [\App\Http\Controllers\Admin\OrderFulfilmentController::class, 'recordDeliveryUpdate'])->name('admin.fulfilment.delivery-updates');
+    Route::post('/admin/fulfilment/{order:reference}/deliver', [\App\Http\Controllers\Admin\OrderFulfilmentController::class, 'markDelivered'])->name('admin.fulfilment.deliver');
+    Route::post('/admin/fulfilment/{order:reference}/counter-problem', [\App\Http\Controllers\Admin\OrderFulfilmentController::class, 'reportCounterProblem'])->name('admin.fulfilment.counter-problem');
     Route::post('/admin/fulfilment/{order:reference}/check-code', [\App\Http\Controllers\Admin\OrderFulfilmentController::class, 'checkCode'])->name('admin.fulfilment.check-code');
     Route::post('/admin/fulfilment/{order:reference}/handover', [\App\Http\Controllers\Admin\OrderFulfilmentController::class, 'handover'])->name('admin.fulfilment.handover');
     Route::post('/admin/fulfilment/{order:reference}/reissue-code', [\App\Http\Controllers\Admin\OrderFulfilmentController::class, 'reissueCode'])->name('admin.fulfilment.reissue-code');

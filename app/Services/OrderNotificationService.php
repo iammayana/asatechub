@@ -199,6 +199,161 @@ class OrderNotificationService
         );
     }
 
+    public function notifyOrderShipped(Order $order, ?string $customerMessage = null): ?OrderNotification
+    {
+        $eventStamp = $order->dispatched_at?->timestamp ?? time();
+        $idempotencyKey = "order_{$order->id}_shipped_{$eventStamp}_c{$order->redelivery_count}";
+
+        return $this->recordAndDispatch(
+            order: $order,
+            type: OrderNotification::TYPE_ORDER_SHIPPED,
+            recipientEmail: $order->customer_email,
+            recipientRole: 'customer',
+            idempotencyKey: $idempotencyKey,
+            metadata: [
+                'reference' => $order->reference,
+                'courier_name' => $order->courier_name,
+                'courier_tracking_reference' => $order->courier_tracking_reference,
+                'promised_eta' => $order->promised_eta?->format('d M Y, H:i WAT'),
+                'customer_message' => $customerMessage,
+                'is_redelivery' => $order->fulfilment_cycle === 'redelivery',
+            ]
+        );
+    }
+
+    public function notifyOrderDelayed(Order $order, ?string $delayReasonLabel = null): ?OrderNotification
+    {
+        $eventStamp = $order->delayed_at?->timestamp ?? time();
+        $idempotencyKey = "order_{$order->id}_delayed_{$eventStamp}";
+
+        return $this->recordAndDispatch(
+            order: $order,
+            type: OrderNotification::TYPE_ORDER_DELAYED,
+            recipientEmail: $order->customer_email,
+            recipientRole: 'customer',
+            idempotencyKey: $idempotencyKey,
+            metadata: [
+                'reference' => $order->reference,
+                'delay_reason' => $delayReasonLabel ?? $order->delay_reason,
+                'delay_new_eta' => $order->delay_new_eta?->format('d M Y, H:i WAT'),
+                'delay_customer_message' => $order->delay_customer_message,
+            ]
+        );
+    }
+
+    public function notifyDeliveryFailedAttempt(Order $order, string $failureReason, string $nextAttemptEta, string $customerMessage): ?OrderNotification
+    {
+        $idempotencyKey = "order_{$order->id}_failed_attempt_{$order->failed_attempts_count}_" . time();
+
+        return $this->recordAndDispatch(
+            order: $order,
+            type: OrderNotification::TYPE_DELIVERY_FAILED_ATTEMPT,
+            recipientEmail: $order->customer_email,
+            recipientRole: 'customer',
+            idempotencyKey: $idempotencyKey,
+            metadata: [
+                'reference' => $order->reference,
+                'failure_reason' => $failureReason,
+                'next_attempt_eta' => $nextAttemptEta,
+                'customer_message' => $customerMessage,
+            ]
+        );
+    }
+
+    public function notifyOrderDelivered(Order $order, ?string $receivedBy = null): ?OrderNotification
+    {
+        $eventStamp = $order->delivered_at?->timestamp ?? time();
+        $idempotencyKey = "order_{$order->id}_delivered_{$eventStamp}";
+
+        return $this->recordAndDispatch(
+            order: $order,
+            type: OrderNotification::TYPE_ORDER_DELIVERED,
+            recipientEmail: $order->customer_email,
+            recipientRole: 'customer',
+            idempotencyKey: $idempotencyKey,
+            metadata: [
+                'reference' => $order->reference,
+                'delivered_at' => $order->delivered_at?->format('d M Y, H:i WAT'),
+                'received_by_name' => $receivedBy ?? $order->received_by_name,
+            ]
+        );
+    }
+
+    /**
+     * Notify Owner & Sales (never Technician) when a delivery problem is submitted, plus customer acknowledgement.
+     *
+     * @return OrderNotification[]
+     */
+    public function notifyDeliveryProblemReported(Order $order, \App\Models\DeliveryProblem $problem): array
+    {
+        $notifications = [];
+
+        // 1. Customer acknowledgement email
+        $cust = $this->recordAndDispatch(
+            order: $order,
+            type: OrderNotification::TYPE_DELIVERY_PROBLEM_REPORTED,
+            recipientEmail: $order->customer_email,
+            recipientRole: 'customer',
+            idempotencyKey: "problem_{$problem->id}_reported_customer",
+            metadata: [
+                'reference' => $order->reference,
+                'problem_reference' => $problem->reference,
+                'problem_type' => $problem->problem_type_label,
+                'recipient_scope' => 'customer',
+            ]
+        );
+        if ($cust) {
+            $notifications[] = $cust;
+        }
+
+        // 2. Staff Owner & Sales notification (Technician strictly excluded)
+        $staffUsers = User::whereHas('role', function ($query) {
+            $query->whereIn('name', ['owner', 'sales']);
+        })->where('is_active', true)->get();
+
+        foreach ($staffUsers as $staff) {
+            $notif = $this->recordAndDispatch(
+                order: $order,
+                type: OrderNotification::TYPE_DELIVERY_PROBLEM_REPORTED,
+                recipientEmail: $staff->email,
+                recipientRole: $staff->role?->name ?? 'staff',
+                idempotencyKey: "problem_{$problem->id}_reported_staff_{$staff->id}",
+                metadata: [
+                    'reference' => $order->reference,
+                    'problem_reference' => $problem->reference,
+                    'problem_type' => $problem->problem_type_label,
+                    'recipient_scope' => 'staff',
+                ]
+            );
+            if ($notif) {
+                $notifications[] = $notif;
+            }
+        }
+
+        return $notifications;
+    }
+
+    public function notifyDeliveryProblemTriaged(Order $order, \App\Models\DeliveryProblem $problem): ?OrderNotification
+    {
+        $stamp = $problem->triaged_at?->timestamp ?? $problem->resolved_at?->timestamp ?? time();
+        $idempotencyKey = "problem_{$problem->id}_triaged_{$problem->status}_{$stamp}";
+
+        return $this->recordAndDispatch(
+            order: $order,
+            type: OrderNotification::TYPE_DELIVERY_PROBLEM_TRIAGED,
+            recipientEmail: $order->customer_email,
+            recipientRole: 'customer',
+            idempotencyKey: $idempotencyKey,
+            metadata: [
+                'reference' => $order->reference,
+                'problem_reference' => $problem->reference,
+                'triage_decision' => $problem->triage_decision,
+                'status' => $problem->status,
+                'customer_resolution_note' => $problem->customer_resolution_note,
+            ]
+        );
+    }
+
     /**
      * Atomically records notification in outbox table and schedules dispatch after transaction commits.
      */

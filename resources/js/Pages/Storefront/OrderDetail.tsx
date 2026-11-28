@@ -15,8 +15,29 @@ interface StatusHistoryItem {
   id: number;
   status_type: string;
   to_status: string;
+  delay_reason?: string | null;
+  new_eta?: string | null;
   customer_message: string;
   created_at: string;
+}
+
+interface DeliveryProblemSummary {
+  reference: string;
+  problem_type: string;
+  problem_type_label: string;
+  affected_product_name: string | null;
+  description: string;
+  status: string;
+  is_open: boolean;
+  triage_decision: string | null;
+  customer_resolution_note: string | null;
+  created_at: string | null;
+  resolved_at: string | null;
+  evidence_files: Array<{
+    index: number;
+    name: string;
+    download_url: string;
+  }>;
 }
 
 interface BankDetails {
@@ -50,7 +71,18 @@ interface OrderDetailProps {
     paid_at: string | null;
     dispatched_at?: string | null;
     delivered_at?: string | null;
+    received_by_name?: string | null;
+    customer_confirmed_receipt_at?: string | null;
     collected_at?: string | null;
+    is_delayed?: boolean;
+    delay_reason?: string | null;
+    delay_reason_label?: string | null;
+    delay_new_eta?: string | null;
+    promised_eta?: string | null;
+    delay_customer_message?: string | null;
+    delayed_at?: string | null;
+    failed_attempts_count?: number;
+    fulfilment_cycle?: string;
     courier_name?: string | null;
     courier_tracking_reference?: string | null;
     collection_code?: string | null;
@@ -62,11 +94,15 @@ interface OrderDetailProps {
     is_overdue: boolean;
     items: OrderItem[];
     history: StatusHistoryItem[];
+    delivery_problems?: DeliveryProblemSummary[];
   };
   bankDetails: BankDetails | null;
   canSubmitEvidence: boolean;
   canCancel: boolean;
   canRequestCancel: boolean;
+  canConfirmDeliveryReceived?: boolean;
+  canReportDeliveryProblem?: boolean;
+  hasOpenDeliveryProblem?: boolean;
   receiptAvailable: boolean;
   isAuthorizedGuest?: boolean;
 }
@@ -77,6 +113,9 @@ export default function OrderDetail({
   canSubmitEvidence,
   canCancel,
   canRequestCancel,
+  canConfirmDeliveryReceived = false,
+  canReportDeliveryProblem = false,
+  hasOpenDeliveryProblem = false,
   receiptAvailable,
 }: OrderDetailProps) {
   const [transferRef, setTransferRef] = useState('');
@@ -85,6 +124,16 @@ export default function OrderDetail({
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [submittingEvidence, setSubmittingEvidence] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+
+  // Delivery problem reporting state (Stage 4.2)
+  const [showProblemForm, setShowProblemForm] = useState(false);
+  const [problemType, setProblemType] = useState('wrong_item');
+  const [affectedItemId, setAffectedItemId] = useState('');
+  const [problemDesc, setProblemDesc] = useState('');
+  const [problemFiles, setProblemFiles] = useState<FileList | null>(null);
+  const [submittingProblem, setSubmittingProblem] = useState(false);
+  const [problemErrors, setProblemErrors] = useState<Record<string, string>>({});
+  const [confirmingDelivery, setConfirmingDelivery] = useState(false);
 
   const copyToClipboard = (text: string, field: string) => {
     navigator.clipboard.writeText(text);
@@ -124,11 +173,84 @@ export default function OrderDetail({
     }
   };
 
+  const handleConfirmDeliveryReceived = () => {
+    setConfirmingDelivery(true);
+    router.post(
+      `/orders/${order.reference}/confirm-delivery`,
+      {},
+      {
+        preserveScroll: true,
+        onFinish: () => setConfirmingDelivery(false),
+      }
+    );
+  };
+
+  const handleProblemSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setProblemErrors({});
+    setSubmittingProblem(true);
+
+    const formData = new FormData();
+    formData.append('problem_type', problemType);
+    if (affectedItemId) {
+      formData.append('affected_order_item_id', affectedItemId);
+    }
+    formData.append('description', problemDesc);
+    if (problemFiles) {
+      Array.from(problemFiles).slice(0, 3).forEach((f, idx) => {
+        formData.append(`evidence_files[${idx}]`, f);
+      });
+    }
+
+    router.post(`/orders/${order.reference}/delivery-problems`, formData, {
+      preserveScroll: true,
+      onError: (err) => {
+        setProblemErrors(err as Record<string, string>);
+        setSubmittingProblem(false);
+      },
+      onSuccess: () => {
+        setSubmittingProblem(false);
+        setShowProblemForm(false);
+        setProblemDesc('');
+        setProblemFiles(null);
+      },
+    });
+  };
+
   return (
     <StorefrontLayout>
       <Head title={`Order ${order.reference} — ASATECHUB`} />
 
       <div className="storefront-container">
+        {/* Delayed Parallel Banner (Stage 4.2) */}
+        {order.is_delayed && (
+          <div
+            role="status"
+            style={{
+              marginBottom: '24px',
+              background: '#FFFBEB',
+              border: '2px solid #F59E0B',
+              borderRadius: 'var(--radius-md)',
+              padding: '18px 20px',
+              color: '#78350F',
+            }}
+          >
+            <strong style={{ display: 'block', fontSize: '1rem', color: '#92400E', marginBottom: '6px' }}>
+              ⚠ Delivery Update — Delayed
+            </strong>
+            <div style={{ fontSize: '14px', lineHeight: 1.5 }}>
+              <div><strong>Reason:</strong> {order.delay_reason_label || 'Operational delay'}</div>
+              <div>
+                {order.promised_eta && <span>Previous ETA: {order.promised_eta} • </span>}
+                <strong>New Estimated Date:</strong> {order.delay_new_eta || 'To be confirmed'}
+              </div>
+              {order.delay_customer_message && (
+                <p style={{ margin: '8px 0 0 0' }}>{order.delay_customer_message}</p>
+              )}
+            </div>
+          </div>
+        )}
+
         {/* Cancellation Requested Banner */}
         {order.cancellation_requested && (
           <div className="notice-box info" style={{ marginBottom: '24px', background: '#EFF6FF', border: '1px solid #BFDBFE', borderRadius: 'var(--radius-sm)', padding: '16px', color: '#1E40AF' }}>
@@ -201,10 +323,15 @@ export default function OrderDetail({
             <span style={{ fontSize: '12px', color: 'var(--color-muted)', fontWeight: 700, textTransform: 'uppercase' }}>
               Fulfilment Stage
             </span>
-            <div style={{ marginTop: '6px' }}>
+            <div style={{ marginTop: '6px', display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
               <span className="badge badge-waiting">
                 {order.fulfilment_status.replace(/_/g, ' ').toUpperCase()}
               </span>
+              {order.is_delayed && (
+                <span className="badge" style={{ background: '#FEF3C7', color: '#92400E' }}>
+                  DELAYED
+                </span>
+              )}
             </div>
           </div>
 
@@ -319,7 +446,209 @@ export default function OrderDetail({
                 <span style={{ fontSize: '11px', textTransform: 'uppercase', color: 'var(--color-muted)', fontWeight: 700 }}>Dispatch Timestamp</span>
                 <div style={{ fontWeight: 700, color: 'var(--color-ink)', fontSize: '14px' }}>{order.dispatched_at || 'Recorded'}</div>
               </div>
+              {order.promised_eta && (
+                <div>
+                  <span style={{ fontSize: '11px', textTransform: 'uppercase', color: 'var(--color-muted)', fontWeight: 700 }}>Estimated Delivery</span>
+                  <div style={{ fontWeight: 700, color: 'var(--color-ink)', fontSize: '14px' }}>{order.promised_eta}</div>
+                </div>
+              )}
             </div>
+
+            {order.fulfilment_status === 'delivered' && (
+              <div style={{ marginTop: '16px', padding: '14px', borderRadius: 'var(--radius-md)', background: '#F0FDF4', border: '1px solid #BBF7D0' }}>
+                <div style={{ fontWeight: 800, color: '#166534', marginBottom: '4px' }}>
+                  ✓ Delivered on {order.delivered_at || 'Recorded'}
+                  {order.received_by_name && ` • Received by: ${order.received_by_name}`}
+                </div>
+                {order.customer_confirmed_receipt_at ? (
+                  <div style={{ fontSize: '13px', color: '#15803D' }}>
+                    Receipt confirmed on {order.customer_confirmed_receipt_at}.
+                  </div>
+                ) : (
+                  canConfirmDeliveryReceived && (
+                    <div style={{ marginTop: '10px', display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center' }}>
+                      <button
+                        type="button"
+                        className="btn-primary"
+                        style={{ minHeight: '44px' }}
+                        disabled={confirmingDelivery}
+                        onClick={handleConfirmDeliveryReceived}
+                      >
+                        {confirmingDelivery ? 'Confirming...' : 'Confirm Delivery Received'}
+                      </button>
+                      {canReportDeliveryProblem && (
+                        <button
+                          type="button"
+                          className="btn-secondary"
+                          style={{ minHeight: '44px' }}
+                          onClick={() => setShowProblemForm(true)}
+                        >
+                          Report a Delivery Problem
+                        </button>
+                      )}
+                    </div>
+                  )
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Report a Delivery Problem & Problem History Card (Stage 4.2) */}
+        {(canReportDeliveryProblem || (order.delivery_problems && order.delivery_problems.length > 0)) && (
+          <div style={{ background: 'var(--color-surface)', padding: '24px', borderRadius: 'var(--radius-lg)', border: '1px solid var(--color-border)', marginBottom: '32px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '16px' }}>
+              <div>
+                <h2 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--color-navy)', margin: 0 }}>
+                  Delivery Problems &amp; Resolution
+                </h2>
+                <p style={{ margin: '4px 0 0 0', fontSize: '13px', color: 'var(--color-muted)' }}>
+                  Report a wrong item, damaged parcel, or missing delivery for staff triage.
+                </p>
+              </div>
+              {canReportDeliveryProblem && !showProblemForm && (
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  style={{ minHeight: '44px' }}
+                  onClick={() => setShowProblemForm(true)}
+                >
+                  Report a Delivery Problem
+                </button>
+              )}
+              {hasOpenDeliveryProblem && (
+                <span className="badge badge-pending">Open Problem Report Under Review</span>
+              )}
+            </div>
+
+            {showProblemForm && canReportDeliveryProblem && (
+              <form
+                onSubmit={handleProblemSubmit}
+                style={{ padding: '18px', background: 'var(--color-surface-alt)', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)', marginBottom: '20px' }}
+              >
+                {Object.keys(problemErrors).length > 0 && (
+                  <div className="danger-box" style={{ marginBottom: '12px' }}>
+                    <ul style={{ margin: 0, paddingLeft: '18px', fontSize: '13px' }}>
+                      {Object.entries(problemErrors).map(([k, err]) => (
+                        <li key={k}>{err}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '14px', marginBottom: '12px' }}>
+                  <div>
+                    <label htmlFor="problem-type-select" style={{ display: 'block', fontWeight: 700, fontSize: '13px', marginBottom: '4px' }}>
+                      What happened? *
+                    </label>
+                    <select
+                      id="problem-type-select"
+                      value={problemType}
+                      onChange={(e) => setProblemType(e.target.value)}
+                      style={{ width: '100%', minHeight: '44px', padding: '8px 12px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--color-border)' }}
+                    >
+                      <option value="wrong_item">Wrong item delivered</option>
+                      <option value="damaged_item">Damaged item or packaging on arrival</option>
+                      <option value="order_not_received">Order not received</option>
+                      <option value="missing_item">Missing item from order</option>
+                      <option value="collection_issue">Problem noticed at collection</option>
+                      <option value="other">Other issue</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label htmlFor="problem-item-select" style={{ display: 'block', fontWeight: 700, fontSize: '13px', marginBottom: '4px' }}>
+                      Affected Item (Optional)
+                    </label>
+                    <select
+                      id="problem-item-select"
+                      value={affectedItemId}
+                      onChange={(e) => setAffectedItemId(e.target.value)}
+                      style={{ width: '100%', minHeight: '44px', padding: '8px 12px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--color-border)' }}
+                    >
+                      <option value="">Whole order / Not specific</option>
+                      {order.items.map((item) => (
+                        <option key={item.id} value={item.id}>{item.product_name} (Qty: {item.quantity})</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div style={{ marginBottom: '12px' }}>
+                  <label htmlFor="problem-desc" style={{ display: 'block', fontWeight: 700, fontSize: '13px', marginBottom: '4px' }}>
+                    Describe the problem *
+                  </label>
+                  <textarea
+                    id="problem-desc"
+                    rows={3}
+                    required
+                    minLength={10}
+                    placeholder="Explain what arrived, condition on arrival, or why the order was not received..."
+                    value={problemDesc}
+                    onChange={(e) => setProblemDesc(e.target.value)}
+                    style={{ width: '100%', padding: '10px 12px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--color-border)' }}
+                  />
+                </div>
+
+                <div style={{ marginBottom: '14px' }}>
+                  <label htmlFor="problem-files" style={{ display: 'block', fontWeight: 700, fontSize: '13px', marginBottom: '4px' }}>
+                    Upload Photos / Evidence (Optional, up to 3 JPG/PNG/PDF files)
+                  </label>
+                  <input
+                    id="problem-files"
+                    type="file"
+                    multiple
+                    accept="image/jpeg,image/png,application/pdf"
+                    onChange={(e) => setProblemFiles(e.target.files)}
+                    style={{ width: '100%', minHeight: '44px', padding: '8px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--color-border)', background: '#FFFFFF' }}
+                  />
+                </div>
+
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                  <button type="submit" className="btn-primary" style={{ minHeight: '44px' }} disabled={submittingProblem}>
+                    {submittingProblem ? 'Submitting Report...' : 'Submit Delivery Problem'}
+                  </button>
+                  <button type="button" className="btn-outline" style={{ minHeight: '44px' }} onClick={() => setShowProblemForm(false)}>
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {order.delivery_problems && order.delivery_problems.length > 0 && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                {order.delivery_problems.map((prob) => (
+                  <div key={prob.reference} style={{ border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', padding: '14px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', marginBottom: '6px' }}>
+                      <strong style={{ color: 'var(--color-navy)' }}>{prob.reference} • {prob.problem_type_label}</strong>
+                      <span className="badge" style={{ background: prob.is_open ? '#FEF3C7' : '#DCFCE7', color: prob.is_open ? '#92400E' : '#166534' }}>
+                        {prob.status.replace(/_/g, ' ').toUpperCase()}
+                      </span>
+                    </div>
+                    <p style={{ margin: '0 0 6px 0', fontSize: '14px' }}>{prob.description}</p>
+                    {prob.customer_resolution_note && (
+                      <div style={{ fontSize: '13px', padding: '8px 10px', background: '#EFF6FF', borderRadius: '6px', marginBottom: '6px' }}>
+                        <strong>Staff Update:</strong> {prob.customer_resolution_note}
+                      </div>
+                    )}
+                    <div style={{ fontSize: '12px', color: 'var(--color-muted)' }}>
+                      Submitted: {prob.created_at}
+                      {prob.triage_decision && ` • Triage Action: ${prob.triage_decision.toUpperCase()}`}
+                      {prob.resolved_at && ` • Resolved: ${prob.resolved_at}`}
+                    </div>
+                    {prob.evidence_files.length > 0 && (
+                      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
+                        {prob.evidence_files.map((ef) => (
+                          <a key={ef.index} href={ef.download_url} target="_blank" rel="noreferrer" className="btn-outline" style={{ minHeight: '44px', display: 'inline-flex', alignItems: 'center', fontSize: '12px' }}>
+                            📎 {ef.name}
+                          </a>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         )}
 
@@ -552,6 +881,8 @@ export default function OrderDetail({
                 </div>
                 <div style={{ fontSize: '12px', color: 'var(--color-muted)', marginTop: '2px' }}>
                   {item.created_at} • Stage: <code>{item.to_status}</code>
+                  {item.delay_reason && ` • Delay Reason: ${item.delay_reason.replace(/_/g, ' ')}`}
+                  {item.new_eta && ` • Revised ETA: ${item.new_eta}`}
                 </div>
               </div>
             ))}

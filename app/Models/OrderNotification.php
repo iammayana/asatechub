@@ -21,6 +21,12 @@ class OrderNotification extends Model
     public const TYPE_ORDER_EXPIRED = 'order_expired';
     public const TYPE_ORDER_CANCELLED = 'order_cancelled';
     public const TYPE_CANCELLATION_REQUESTED = 'cancellation_requested';
+    public const TYPE_ORDER_SHIPPED = 'order_shipped';
+    public const TYPE_ORDER_DELAYED = 'order_delayed';
+    public const TYPE_ORDER_DELIVERED = 'order_delivered';
+    public const TYPE_DELIVERY_FAILED_ATTEMPT = 'delivery_failed_attempt';
+    public const TYPE_DELIVERY_PROBLEM_REPORTED = 'delivery_problem_reported';
+    public const TYPE_DELIVERY_PROBLEM_TRIAGED = 'delivery_problem_triaged';
 
     // Status Lifecycle (Durable Outbox State Machine)
     public const STATUS_PENDING = 'pending';                   // Persisted in DB within business transaction

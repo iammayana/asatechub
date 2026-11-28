@@ -155,6 +155,30 @@ export default function AdminLayout({ children, title }: AdminLayoutProps) {
             isAvailable: true,
         },
         {
+            label: 'Delayed & Problems',
+            href: '/admin/fulfilment/problems',
+            icon: (
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                    <line x1="12" y1="9" x2="12" y2="13"></line>
+                    <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                </svg>
+            ),
+            isAvailable: true,
+        },
+        {
+            label: 'Fulfilment Reports',
+            href: '/admin/fulfilment/reports',
+            icon: (
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+            ),
+            isAvailable: true,
+        },
+        {
             label: 'Payment Verification',
             href: '/admin/payment-verification',
             icon: (
@@ -316,7 +340,11 @@ export default function AdminLayout({ children, title }: AdminLayoutProps) {
             <Head title={title ? `${title} — ASATECHUB Administration` : 'ASATECHUB Administration'} />
 
             {/* Accessible Skip to Main Content Link */}
-            <a href="#main-content" className="admin-skip-link">
+            <a
+                href="#main-content"
+                className="admin-skip-link"
+                style={{ minHeight: 'var(--touch-target-min)', minWidth: 'var(--touch-target-min)', display: 'inline-flex', alignItems: 'center' }}
+            >
                 Skip to main content
             </a>
 
@@ -324,7 +352,12 @@ export default function AdminLayout({ children, title }: AdminLayoutProps) {
             <aside className="admin-sidebar" aria-label="Administrative navigation">
                 <div className="admin-sidebar-header">
                     {/* Gate 4.0-B: Approved Interim Visual Fallback on Midnight Navy (#050B50) surface */}
-                    <Link href="/admin/dashboard" className="admin-sidebar-brand" aria-label="ASATECHUB Administration Dashboard">
+                    <Link
+                        href="/admin/dashboard"
+                        className="admin-sidebar-brand"
+                        aria-label="ASATECHUB Administration Dashboard"
+                        style={{ minHeight: 'var(--touch-target-min)', minWidth: 'var(--touch-target-min)' }}
+                    >
                         ASATECH<span className="brand-accent">UB</span>
                     </Link>
                     <span className="admin-sidebar-portal-tag">Staff Operations</span>
@@ -376,6 +409,7 @@ export default function AdminLayout({ children, title }: AdminLayoutProps) {
                             <Link
                                 href="/admin/dashboard"
                                 className="admin-sidebar-brand"
+                                style={{ minHeight: 'var(--touch-target-min)', minWidth: 'var(--touch-target-min)' }}
                                 onClick={() => setMobileDrawerOpen(false)}
                             >
                                 ASATECH<span className="brand-accent">UB</span>
@@ -439,7 +473,7 @@ export default function AdminLayout({ children, title }: AdminLayoutProps) {
                             </svg>
                         </button>
 
-                        <Link href="/" className="btn btn-outline" style={{ minHeight: '34px', padding: '0 var(--space-3)', fontSize: 'var(--font-size-xs)' }}>
+                        <Link href="/" className="btn btn-outline" style={{ minHeight: 'var(--touch-target-min)', minWidth: 'var(--touch-target-min)', padding: '0 var(--space-3)', fontSize: 'var(--font-size-xs)' }}>
                             Storefront
                         </Link>
                     </div>

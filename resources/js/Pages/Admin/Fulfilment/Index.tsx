@@ -10,6 +10,11 @@ interface FulfilmentOrderSummary {
   fulfilment_type: 'delivery' | 'collection';
   fulfilment_status: string;
   stock_reservation_status: string;
+  fulfilment_cycle: string;
+  is_delayed: boolean;
+  delay_reason: string | null;
+  delay_new_eta: string | null;
+  open_problems_count: number;
   total_amount_naira: string;
   items_count: number;
   total_units: number;
@@ -44,6 +49,8 @@ interface FulfilmentQueueProps {
     packed: number;
     ready: number;
     shipped: number;
+    delayed: number;
+    problems: number;
     completed: number;
   };
 }
@@ -90,21 +97,29 @@ export default function FulfilmentIndex({ orders, filters, counts }: FulfilmentQ
     <AdminLayout title="Fulfilment Queue — ASATECHUB Admin">
       <Head title="Fulfilment Queue — ASATECHUB Admin" />
 
-      <div className="admin-page-header">
+      <div className="admin-page-header" style={{ flexWrap: 'wrap', gap: '12px' }}>
         <div>
           <h1 className="admin-page-title">Fulfilment Queue</h1>
           <p className="admin-page-subtitle">
-            Warehouse picking, packing, dispatch, and secure product collection counter.
+            Warehouse picking, packing, dispatch, delays, problem triage, and secure collection counter.
           </p>
         </div>
 
-        <div className="admin-header-actions">
+        <div className="admin-header-actions" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
+          <Link href="/admin/fulfilment/problems" className="btn btn-outline" style={{ minHeight: '44px' }}>
+            Delayed / Problems ({counts.delayed + counts.problems})
+          </Link>
+          <Link href="/admin/fulfilment/reports" className="btn btn-secondary" style={{ minHeight: '44px' }}>
+            Fulfilment Reports
+          </Link>
           <select
             className="filter-select"
+            aria-label="Filter fulfilment type"
+            style={{ minHeight: '44px' }}
             value={filters.type || ''}
             onChange={(e) => handleTypeFilter(e.target.value)}
           >
-            <option value="">All Types (Delivery & Collection)</option>
+            <option value="">All Types (Delivery &amp; Collection)</option>
             <option value="delivery">Delivery Only</option>
             <option value="collection">Collection Only</option>
           </select>
@@ -112,75 +127,56 @@ export default function FulfilmentIndex({ orders, filters, counts }: FulfilmentQ
       </div>
 
       {/* Tabs */}
-      <div className="filter-tabs-container" style={{ marginBottom: '24px' }}>
-        <button
-          type="button"
-          className={`filter-tab ${filters.tab === 'all' ? 'active' : ''}`}
-          onClick={() => handleTabChange('all')}
-        >
-          All Paid Orders ({counts.all})
+      <div className="filter-tabs-container" style={{ marginBottom: '24px', display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+        <button type="button" className={`filter-tab ${filters.tab === 'all' ? 'active' : ''}`} style={{ minHeight: '44px' }} onClick={() => handleTabChange('all')}>
+          All Paid ({counts.all})
         </button>
-        <button
-          type="button"
-          className={`filter-tab ${filters.tab === 'processing' ? 'active' : ''}`}
-          onClick={() => handleTabChange('processing')}
-        >
+        <button type="button" className={`filter-tab ${filters.tab === 'processing' ? 'active' : ''}`} style={{ minHeight: '44px' }} onClick={() => handleTabChange('processing')}>
           Processing ({counts.processing})
         </button>
-        <button
-          type="button"
-          className={`filter-tab ${filters.tab === 'picking' ? 'active' : ''}`}
-          onClick={() => handleTabChange('picking')}
-        >
+        <button type="button" className={`filter-tab ${filters.tab === 'picking' ? 'active' : ''}`} style={{ minHeight: '44px' }} onClick={() => handleTabChange('picking')}>
           Picking ({counts.picking})
         </button>
-        <button
-          type="button"
-          className={`filter-tab ${filters.tab === 'packed' ? 'active' : ''}`}
-          onClick={() => handleTabChange('packed')}
-        >
+        <button type="button" className={`filter-tab ${filters.tab === 'packed' ? 'active' : ''}`} style={{ minHeight: '44px' }} onClick={() => handleTabChange('packed')}>
           Packed ({counts.packed})
         </button>
-        <button
-          type="button"
-          className={`filter-tab ${filters.tab === 'ready' ? 'active' : ''}`}
-          onClick={() => handleTabChange('ready')}
-        >
+        <button type="button" className={`filter-tab ${filters.tab === 'ready' ? 'active' : ''}`} style={{ minHeight: '44px' }} onClick={() => handleTabChange('ready')}>
           Ready / Pickup ({counts.ready})
         </button>
-        <button
-          type="button"
-          className={`filter-tab ${filters.tab === 'shipped' ? 'active' : ''}`}
-          onClick={() => handleTabChange('shipped')}
-        >
+        <button type="button" className={`filter-tab ${filters.tab === 'shipped' ? 'active' : ''}`} style={{ minHeight: '44px' }} onClick={() => handleTabChange('shipped')}>
           Dispatched ({counts.shipped})
         </button>
-        <button
-          type="button"
-          className={`filter-tab ${filters.tab === 'completed' ? 'active' : ''}`}
-          onClick={() => handleTabChange('completed')}
-        >
+        <button type="button" className={`filter-tab ${filters.tab === 'delayed' ? 'active' : ''}`} style={{ minHeight: '44px' }} onClick={() => handleTabChange('delayed')}>
+          Delayed ({counts.delayed})
+        </button>
+        <button type="button" className={`filter-tab ${filters.tab === 'problems' ? 'active' : ''}`} style={{ minHeight: '44px' }} onClick={() => handleTabChange('problems')}>
+          Problems ({counts.problems})
+        </button>
+        <button type="button" className={`filter-tab ${filters.tab === 'completed' ? 'active' : ''}`} style={{ minHeight: '44px' }} onClick={() => handleTabChange('completed')}>
           Completed ({counts.completed})
         </button>
       </div>
 
       {/* Search Bar */}
       <div className="admin-search-bar" style={{ marginBottom: '20px' }}>
-        <form onSubmit={handleSearchSubmit} style={{ display: 'flex', gap: '8px', maxWidth: '400px' }}>
+        <form onSubmit={handleSearchSubmit} style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', maxWidth: '460px' }}>
           <input
             type="text"
             className="search-input"
+            style={{ minHeight: '44px', flex: '1 1 200px' }}
             placeholder="Search by order ref, customer name, phone..."
+            aria-label="Search fulfilment orders"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
-          <button type="submit" className="btn-secondary" style={{ padding: '0 16px' }}>
+          <button type="submit" className="btn-secondary" style={{ padding: '0 16px', minHeight: '44px' }}>
             Search
           </button>
           {filters.search && (
             <button
               type="button"
               className="btn-outline"
+              style={{ minHeight: '44px' }}
               onClick={() => {
                 setSearchTerm('');
                 router.get('/admin/fulfilment', { ...filters, search: undefined });
@@ -193,17 +189,16 @@ export default function FulfilmentIndex({ orders, filters, counts }: FulfilmentQ
       </div>
 
       {/* Queue Table */}
-      <div className="admin-table-container">
+      <div className="admin-table-container table-container">
         {orders.data.length === 0 ? (
           <div className="empty-state-card" style={{ padding: '48px', textAlign: 'center' }}>
-            <div style={{ fontSize: '2.5rem', marginBottom: '12px' }}>📦</div>
-            <h3 style={{ color: 'var(--color-navy)', fontWeight: 800 }}>No orders in this fulfilment queue</h3>
-            <p style={{ color: 'var(--color-muted)', fontSize: '14px', maxWidth: '400px', margin: '0 auto' }}>
-              Orders appear here automatically once payment transfer is verified by Owner or Sales.
+            <h3 style={{ color: 'var(--color-navy)', fontWeight: 800 }}>No orders in this fulfilment view</h3>
+            <p style={{ color: 'var(--color-muted)', fontSize: '14px', maxWidth: '420px', margin: '0 auto' }}>
+              Paid orders appear here once bank transfers are verified by Owner or Sales staff.
             </p>
           </div>
         ) : (
-          <table className="admin-data-table">
+          <table className="admin-data-table table">
             <thead>
               <tr>
                 <th>Order Ref</th>
@@ -221,10 +216,17 @@ export default function FulfilmentIndex({ orders, filters, counts }: FulfilmentQ
                   <td>
                     <Link
                       href={`/admin/fulfilment/${order.reference}`}
-                      style={{ fontWeight: 800, color: 'var(--color-blue)', textDecoration: 'none' }}
+                      style={{ fontWeight: 800, color: 'var(--color-blue)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', minHeight: '44px' }}
                     >
                       {order.reference}
                     </Link>
+                    {order.fulfilment_cycle === 'redelivery' && (
+                      <div>
+                        <span className="badge" style={{ background: '#E0F2FE', color: '#0369A1', fontSize: '11px' }}>
+                          Redelivery Cycle
+                        </span>
+                      </div>
+                    )}
                   </td>
                   <td>
                     <div style={{ fontWeight: 700, color: 'var(--color-ink)' }}>{order.customer_name}</div>
@@ -233,11 +235,11 @@ export default function FulfilmentIndex({ orders, filters, counts }: FulfilmentQ
                   <td>
                     {order.fulfilment_type === 'collection' ? (
                       <span className="badge badge-waiting" style={{ background: '#FEF3C7', color: '#92400E' }}>
-                        🏢 Pickup
+                        Pickup
                       </span>
                     ) : (
                       <span className="badge badge-pending" style={{ background: '#E0F2FE', color: '#0369A1' }}>
-                        🚚 Delivery
+                        Delivery
                       </span>
                     )}
                   </td>
@@ -250,7 +252,19 @@ export default function FulfilmentIndex({ orders, filters, counts }: FulfilmentQ
                     </div>
                   </td>
                   <td>
-                    {getStatusBadge(order.fulfilment_status)}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', alignItems: 'flex-start' }}>
+                      {getStatusBadge(order.fulfilment_status)}
+                      {order.is_delayed && (
+                        <span className="badge" style={{ background: '#FEF3C7', color: '#92400E', border: '1px solid #FDE68A', fontSize: '11px' }}>
+                          Delayed {order.delay_new_eta ? `• ETA ${order.delay_new_eta}` : ''}
+                        </span>
+                      )}
+                      {order.open_problems_count > 0 && (
+                        <span className="badge" style={{ background: '#FEE2E2', color: '#991B1B', border: '1px solid #FECACA', fontSize: '11px' }}>
+                          {order.open_problems_count} Open Problem
+                        </span>
+                      )}
+                    </div>
                   </td>
                   <td style={{ fontSize: '13px', color: 'var(--color-muted)' }}>
                     {order.paid_at || 'Verified'}
@@ -259,7 +273,7 @@ export default function FulfilmentIndex({ orders, filters, counts }: FulfilmentQ
                     <Link
                       href={`/admin/fulfilment/${order.reference}`}
                       className="btn-primary"
-                      style={{ padding: '6px 14px', fontSize: '12px', minHeight: '32px' }}
+                      style={{ padding: '10px 14px', fontSize: '13px', minHeight: '44px', display: 'inline-flex', alignItems: 'center' }}
                     >
                       Workspace →
                     </Link>
@@ -273,12 +287,13 @@ export default function FulfilmentIndex({ orders, filters, counts }: FulfilmentQ
 
       {/* Pagination */}
       {orders.last_page > 1 && (
-        <div className="pagination-container" style={{ marginTop: '24px', display: 'flex', justifyContent: 'center', gap: '6px' }}>
+        <div className="pagination-container" style={{ marginTop: '24px', display: 'flex', justifyContent: 'center', gap: '6px', flexWrap: 'wrap' }}>
           {orders.links.map((link, idx) => (
             <Link
               key={idx}
               href={link.url || '#'}
               className={`pagination-btn ${link.active ? 'active' : ''} ${!link.url ? 'disabled' : ''}`}
+              style={{ minHeight: '44px', display: 'inline-flex', alignItems: 'center', padding: '0 14px' }}
               dangerouslySetInnerHTML={{ __html: link.label }}
             />
           ))}

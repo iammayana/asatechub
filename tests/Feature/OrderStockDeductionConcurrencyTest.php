@@ -152,6 +152,7 @@ class OrderStockDeductionConcurrencyTest extends TestCase
         // Clean up test race orders from testing DB
         $testOrderIds = Order::where('reference', 'like', 'ASH-RACE-%')->pluck('id');
         if ($testOrderIds->isNotEmpty()) {
+            DB::table('order_notifications')->whereIn('order_id', $testOrderIds)->delete();
             OrderHandover::whereIn('order_id', $testOrderIds)->delete();
             OrderCollectionCode::whereIn('order_id', $testOrderIds)->delete();
             OrderItem::whereIn('order_id', $testOrderIds)->delete();

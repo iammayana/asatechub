@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Jobs;
 
 use App\Mail\Orders\CancellationRequestedMailable;
+use App\Mail\Orders\FulfilmentEventMailable;
 use App\Mail\Orders\OrderCancelledMailable;
 use App\Mail\Orders\OrderExpiredMailable;
 use App\Mail\Orders\OrderPlacedMailable;
@@ -109,6 +110,16 @@ class SendOrderNotificationJob implements ShouldQueue
                 OrderNotification::TYPE_ORDER_EXPIRED => new OrderExpiredMailable($order),
                 OrderNotification::TYPE_ORDER_CANCELLED => new OrderCancelledMailable($order),
                 OrderNotification::TYPE_CANCELLATION_REQUESTED => new CancellationRequestedMailable($order),
+                OrderNotification::TYPE_ORDER_SHIPPED,
+                OrderNotification::TYPE_ORDER_DELAYED,
+                OrderNotification::TYPE_ORDER_DELIVERED,
+                OrderNotification::TYPE_DELIVERY_FAILED_ATTEMPT,
+                OrderNotification::TYPE_DELIVERY_PROBLEM_REPORTED,
+                OrderNotification::TYPE_DELIVERY_PROBLEM_TRIAGED => new FulfilmentEventMailable(
+                    $order,
+                    $notification->notification_type,
+                    $notification->metadata ?? []
+                ),
                 default => throw new \InvalidArgumentException("Unknown order notification type: {$notification->notification_type}")
             };
 

@@ -4,18 +4,24 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreDeliveryProblemRequest;
 use App\Http\Requests\SubmitEvidenceRequest;
 use App\Models\AuditLog;
+use App\Models\DeliveryProblem;
 use App\Models\LaunchSetting;
 use App\Models\Order;
 use App\Operations\OrderCancellationOperation;
+use App\Services\DeliveryProblemService;
+use App\Services\OrderFulfilmentService;
 use App\Services\PaymentEvidenceService;
 use App\Support\GuestTokenManager;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class OrderTrackingController extends Controller
 {
@@ -37,6 +43,7 @@ class OrderTrackingController extends Controller
                 'items',
                 'statusHistory' => fn($q) => $q->orderBy('created_at', 'asc'),
                 'activeCollectionCode',
+                'deliveryProblems.affectedOrderItem',
             ])
             ->firstOrFail();
 
@@ -107,9 +114,22 @@ class OrderTrackingController extends Controller
                 'paid_at' => $order->paid_at?->format('d M Y, H:i WAT'),
                 'dispatched_at' => $order->dispatched_at?->format('d M Y, H:i WAT'),
                 'delivered_at' => $order->delivered_at?->format('d M Y, H:i WAT'),
+                'received_by_name' => $order->received_by_name,
+                'customer_confirmed_receipt_at' => $order->customer_confirmed_receipt_at?->format('d M Y, H:i WAT'),
                 'collected_at' => $order->collected_at?->format('d M Y, H:i WAT'),
                 'cancelled_at' => $order->cancelled_at?->format('d M Y, H:i WAT'),
                 'is_overdue' => now()->gte($order->expires_at),
+                'is_delayed' => (bool) $order->is_delayed,
+                'delay_reason' => $order->delay_reason,
+                'delay_reason_label' => $order->delay_reason
+                    ? (OrderFulfilmentService::DELAY_REASONS[$order->delay_reason] ?? $order->delay_reason)
+                    : null,
+                'delay_new_eta' => $order->delay_new_eta?->format('d M Y'),
+                'promised_eta' => $order->promised_eta?->format('d M Y'),
+                'delay_customer_message' => $order->delay_customer_message,
+                'delayed_at' => $order->delayed_at?->format('d M Y, H:i WAT'),
+                'failed_attempts_count' => $order->failed_attempts_count,
+                'fulfilment_cycle' => $order->fulfilment_cycle,
                 'courier_name' => $order->courier_name,
                 'courier_tracking_reference' => $order->courier_tracking_reference,
                 'collection_code' => $decryptedCollectionCode,
@@ -127,14 +147,40 @@ class OrderTrackingController extends Controller
                     'id' => $h->id,
                     'status_type' => $h->status_type,
                     'to_status' => $h->to_status,
+                    'delay_reason' => $h->delay_reason,
+                    'new_eta' => $h->new_eta?->format('d M Y'),
                     'customer_message' => $h->customer_message,
                     'created_at' => $h->created_at->format('d M Y, H:i WAT'),
                 ]),
+                // Customer-safe problem history: strictly omits staff triage_notes & raw private storage paths
+                'delivery_problems' => $order->deliveryProblems->map(fn (DeliveryProblem $problem) => [
+                    'reference' => $problem->reference,
+                    'problem_type' => $problem->problem_type,
+                    'problem_type_label' => $problem->problem_type_label,
+                    'affected_product_name' => $problem->affectedOrderItem?->product_name,
+                    'description' => $problem->description,
+                    'status' => $problem->status,
+                    'is_open' => $problem->isOpen(),
+                    'triage_decision' => $problem->triage_decision,
+                    'customer_resolution_note' => $problem->customer_resolution_note,
+                    'created_at' => $problem->created_at?->format('d M Y, H:i WAT'),
+                    'resolved_at' => $problem->resolved_at?->format('d M Y, H:i WAT'),
+                    'evidence_files' => collect($problem->evidence_paths ?? [])->values()->map(fn ($file, $idx) => [
+                        'index' => $idx,
+                        'name' => $file['original_name'] ?? "evidence-{$idx}",
+                        'download_url' => "/orders/{$order->reference}/delivery-problems/{$problem->reference}/evidence/{$idx}",
+                    ])->all(),
+                ])->all(),
             ],
             'bankDetails' => $bankDetails,
             'canSubmitEvidence' => $canSubmitEvidence,
             'canCancel' => $canCancel,
             'canRequestCancel' => $canRequestCancel,
+            'canConfirmDeliveryReceived' => $order->fulfilment_type === 'delivery'
+                && $order->fulfilment_status === Order::FULFILMENT_DELIVERED
+                && $order->customer_confirmed_receipt_at === null,
+            'canReportDeliveryProblem' => $order->canReportDeliveryProblem(false),
+            'hasOpenDeliveryProblem' => $order->hasOpenDeliveryProblem(),
             'receiptAvailable' => $order->payment_status === Order::PAYMENT_PAID,
             'isAuthorizedGuest' => true,
         ]);
@@ -185,6 +231,88 @@ class OrderTrackingController extends Controller
 
         return redirect()->route('orders.show', ['reference' => $order->reference])
             ->with('success', $result['message']);
+    }
+
+    /**
+     * Confirm physical delivery receipt (Customer / verified guest).
+     */
+    public function confirmDeliveryReceived(
+        Request $request,
+        string $reference,
+        OrderFulfilmentService $fulfilmentService
+    ): RedirectResponse {
+        $order = Order::where('reference', $reference)->firstOrFail();
+        $this->authorizeOrderAccess($request, $order);
+
+        $actorRole = auth()->check()
+            ? (auth()->user()?->isStaff() ? (auth()->user()->role?->name ?? 'staff') : 'customer')
+            : 'guest';
+
+        $fulfilmentService->confirmDeliveryReceivedByCustomer($order, auth()->id(), $actorRole);
+
+        return redirect()->route('orders.show', ['reference' => $order->reference])
+            ->with('success', 'Thank you! Physical delivery receipt confirmed.');
+    }
+
+    /**
+     * Submit a customer/guest delivery problem report for an eligible paid order.
+     */
+    public function reportDeliveryProblem(
+        StoreDeliveryProblemRequest $request,
+        string $reference,
+        DeliveryProblemService $problemService
+    ): RedirectResponse {
+        $order = Order::where('reference', $reference)->firstOrFail();
+        $this->authorizeOrderAccess($request, $order);
+
+        $user = auth()->user();
+        $actorType = $user
+            ? ($user->isStaff() ? 'staff' : 'customer')
+            : 'guest';
+
+        $problem = $problemService->reportProblem(
+            $order,
+            $request->validated(),
+            $request->file('evidence_files', []),
+            $user,
+            $actorType
+        );
+
+        return redirect()->route('orders.show', ['reference' => $order->reference])
+            ->with('success', "Delivery problem {$problem->reference} has been logged for staff review.");
+    }
+
+    /**
+     * Download an attached delivery problem evidence file (strictly authorized to owner/sales/owning customer or guest).
+     */
+    public function downloadProblemEvidence(
+        Request $request,
+        string $reference,
+        DeliveryProblem $problem,
+        int $index
+    ): StreamedResponse {
+        $order = Order::where('reference', $reference)->firstOrFail();
+        $this->authorizeOrderAccess($request, $order);
+
+        if ($problem->order_id !== $order->id) {
+            abort(404, 'Delivery problem does not belong to this order.');
+        }
+
+        $files = $problem->evidence_paths ?? [];
+        if (!isset($files[$index])) {
+            abort(404, 'Evidence attachment not found.');
+        }
+
+        $file = $files[$index];
+        $path = $file['path'] ?? null;
+        if (!$path || !Storage::disk('private')->exists($path)) {
+            abort(404, 'Evidence file not found.');
+        }
+
+        return Storage::disk('private')->response($path, $file['original_name'] ?? "problem-evidence-{$index}", [
+            'Content-Type' => $file['mime'] ?? 'application/octet-stream',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     /**

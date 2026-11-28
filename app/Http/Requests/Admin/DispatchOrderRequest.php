@@ -20,6 +20,8 @@ class DispatchOrderRequest extends FormRequest
         return [
             'courier_name' => ['required', 'string', 'max:150'],
             'courier_tracking_reference' => ['nullable', 'string', 'max:150'],
+            'promised_eta' => ['nullable', 'date'],
+            'customer_message' => ['nullable', 'string', 'max:1000'],
             'notes' => ['nullable', 'string', 'max:1000'],
         ];
     }
