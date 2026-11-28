@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Mail\Account\CustomerEmailChangeConfirmMailable;
+use App\Mail\Account\CustomerPasswordResetMailable;
 use App\Mail\Orders\CancellationRequestedMailable;
 use App\Mail\Orders\OrderCancelledMailable;
 use App\Mail\Orders\OrderExpiredMailable;
@@ -65,6 +67,8 @@ class GenerateEmailPreviewsCommand extends Command
             'order_expired.html' => new OrderExpiredMailable($sampleOrder),
             'order_cancelled.html' => new OrderCancelledMailable($sampleOrder),
             'cancellation_requested.html' => new CancellationRequestedMailable($sampleOrder),
+            'account_password_reset.html' => new CustomerPasswordResetMailable('https://asatechub.com/reset-password/sample-preview-token?email=fatima%40example.com', 60),
+            'account_email_change_confirm.html' => new CustomerEmailChangeConfirmMailable('Fatima Yusuf', 'fatima.new@example.com', 'https://asatechub.com/customer/email-change/sample-preview-token', 60),
         ];
 
         foreach ($previews as $filename => $mailable) {

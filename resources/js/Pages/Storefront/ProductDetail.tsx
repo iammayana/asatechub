@@ -238,7 +238,28 @@ export default function ProductDetail({ product }: ProductDetailProps) {
               </div>
             ) : (
               <div className="danger-box" style={{ marginBottom: '24px' }}>
-                <b>Unavailable:</b> This item is currently out of stock in our Kaduna inventory. Please check other models or contact staff.
+                <div style={{ marginBottom: '12px' }}>
+                  <b>Out of Stock:</b> This item is currently out of stock in our Kaduna inventory. Check similar models in{' '}
+                  {product.category_name} or browse our full catalog.
+                </div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
+                  {product.category_slug && (
+                    <Link
+                      href={`/shop?category=${encodeURIComponent(product.category_slug)}`}
+                      className="btn-outline"
+                      style={{ minHeight: 'var(--touch-target-min)', display: 'inline-flex', alignItems: 'center', padding: '0 14px', fontSize: '13px' }}
+                    >
+                      Browse Similar {product.category_name}
+                    </Link>
+                  )}
+                  <Link
+                    href="/shop"
+                    className="btn-outline"
+                    style={{ minHeight: 'var(--touch-target-min)', display: 'inline-flex', alignItems: 'center', padding: '0 14px', fontSize: '13px' }}
+                  >
+                    Browse Full Catalog
+                  </Link>
+                </div>
               </div>
             )}
 

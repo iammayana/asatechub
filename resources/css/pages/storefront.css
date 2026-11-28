@@ -855,8 +855,8 @@
   }
 }
 
-/* Small mobile devices (<= 360px) */
-@media (max-width: 360px) {
+/* Small mobile devices (<= 420px) */
+@media (max-width: 420px) {
   .main-nav-container {
     padding: 8px 10px;
     gap: 6px;

@@ -57,7 +57,7 @@
   aspect-ratio: 759 / 142;
 }
 
-@media (max-width: 360px) {
+@media (max-width: 420px) {
   .brand-logo-img {
     max-height: 28px;
     max-width: 150px;

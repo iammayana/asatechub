@@ -34,6 +34,8 @@ export default function Login({ flash, errors: propErrors }: Props) {
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
+                    flexWrap: 'wrap',
+                    gap: '0.5rem',
                 }}
             >
                 <Link href="/" className="brand-logo-link" aria-label="ASATECHUB Home">
@@ -58,6 +60,8 @@ export default function Login({ flash, errors: propErrors }: Props) {
                         fontWeight: 600,
                         display: 'inline-flex',
                         alignItems: 'center',
+                        minHeight: 'var(--touch-target-min)',
+                        minWidth: 'var(--touch-target-min)',
                         gap: '4px',
                     }}
                 >
@@ -188,9 +192,26 @@ export default function Login({ flash, errors: propErrors }: Props) {
                             </div>
 
                             <div className={`form-group ${errors.password ? 'has-error' : ''}`}>
-                                <label className="form-label required" htmlFor="password" style={{ fontWeight: 600, fontSize: '0.875rem', marginBottom: '0.25rem', display: 'block' }}>
-                                    Password
-                                </label>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem', gap: '0.5rem', flexWrap: 'wrap' }}>
+                                    <label className="form-label required" htmlFor="password" style={{ fontWeight: 600, fontSize: '0.875rem', margin: 0, display: 'block' }}>
+                                        Password
+                                    </label>
+                                    <Link
+                                        href="/forgot-password"
+                                        style={{
+                                            fontSize: '0.8125rem',
+                                            color: 'var(--color-blue)',
+                                            fontWeight: 600,
+                                            textDecoration: 'none',
+                                            display: 'inline-flex',
+                                            alignItems: 'center',
+                                            minHeight: 'var(--touch-target-min)',
+                                            minWidth: 'var(--touch-target-min)',
+                                        }}
+                                    >
+                                        Forgot password?
+                                    </Link>
+                                </div>
                                 <input
                                     id="password"
                                     type="password"
@@ -243,7 +264,17 @@ export default function Login({ flash, errors: propErrors }: Props) {
 
                             <div style={{ textAlign: 'center', marginTop: '1.25rem', paddingTop: '1rem', borderTop: '1px solid var(--color-border)', fontSize: '0.875rem' }}>
                                 <span style={{ color: 'var(--color-muted)' }}>New to ASATECHUB? </span>
-                                <Link href="/register" style={{ color: 'var(--color-blue)', fontWeight: 700, textDecoration: 'none' }}>
+                                <Link
+                                    href="/register"
+                                    style={{
+                                        color: 'var(--color-blue)',
+                                        fontWeight: 700,
+                                        textDecoration: 'none',
+                                        minHeight: 'var(--touch-target-min)',
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                    }}
+                                >
                                     Create a Customer Account →
                                 </Link>
                             </div>
@@ -269,6 +300,9 @@ export default function Login({ flash, errors: propErrors }: Props) {
                                 textDecoration: 'none',
                                 fontWeight: 600,
                                 fontSize: '0.875rem',
+                                minHeight: 'var(--touch-target-min)',
+                                display: 'inline-flex',
+                                alignItems: 'center',
                             }}
                         >
                             ← Return to Storefront

@@ -259,6 +259,33 @@ export default function OrderDetail({
           </div>
         )}
 
+        {/* Expired Order Guidance Banner */}
+        {order.payment_status === 'expired' && (
+          <div className="danger-box" role="alert" style={{ marginBottom: '24px' }}>
+            <strong style={{ display: 'block', marginBottom: '6px' }}>Order Expired — Reserved Stock Released</strong>
+            <p style={{ margin: '0 0 12px 0', fontSize: '14px' }}>
+              This order expired after the 24-hour payment window elapsed, and its reserved inventory has been released.{' '}
+              <strong>Do NOT pay using expired reference {order.reference}.</strong> Place a new order to receive a fresh payment reference and confirm live availability.
+            </p>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
+              <Link
+                href="/shop"
+                className="btn-primary"
+                style={{ minHeight: 'var(--touch-target-min)', display: 'inline-flex', alignItems: 'center', padding: '0 16px' }}
+              >
+                Place a Fresh Order
+              </Link>
+              <Link
+                href="/orders/track"
+                className="btn-outline"
+                style={{ minHeight: 'var(--touch-target-min)', display: 'inline-flex', alignItems: 'center', padding: '0 16px' }}
+              >
+                Track Another Order
+              </Link>
+            </div>
+          </div>
+        )}
+
         {/* Header Breadcrumb & Actions */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', flexWrap: 'wrap', gap: '12px' }}>
           <div>
@@ -745,12 +772,15 @@ export default function OrderDetail({
             </p>
 
             {Object.keys(errors).length > 0 && (
-              <div className="danger-box" style={{ marginBottom: '16px' }}>
-                <ul style={{ margin: 0, paddingLeft: '20px', fontSize: '13px' }}>
+              <div className="danger-box" role="alert" style={{ marginBottom: '16px' }}>
+                <ul style={{ margin: '0 0 8px 0', paddingLeft: '20px', fontSize: '13px' }}>
                   {Object.entries(errors).map(([k, err]) => (
                     <li key={k}>{err}</li>
                   ))}
                 </ul>
+                <p style={{ margin: 0, fontSize: '12px' }}>
+                  Check your connection, ensure your transfer proof is a valid JPG, PNG, or PDF file within the size limit, and try again — or contact ASATECHUB quoting reference {order.reference}.
+                </p>
               </div>
             )}
 

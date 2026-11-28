@@ -2,6 +2,16 @@ import React, { useState, useEffect } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
 import StorefrontLayout, { getLocalCart, saveLocalCart, CartItem } from '../../Layouts/StorefrontLayout';
 
+interface SavedAddressItem {
+  id: number;
+  label: string;
+  full_address: string;
+  delivery_phone: string;
+  city: string;
+  state: string;
+  is_default: boolean;
+}
+
 interface CheckoutProps {
   bankConfigured: boolean;
   deliveryAvailable: boolean;
@@ -11,8 +21,22 @@ interface CheckoutProps {
     name: string;
     email: string;
     phone: string;
+    delivery_address?: string;
+    delivery_phone?: string;
+    delivery_city?: string;
+    delivery_state?: string;
   };
+  savedAddresses?: SavedAddressItem[];
+  defaultAddress?: SavedAddressItem | null;
   sessionId: string;
+}
+
+function formatSavedAddressText(address: SavedAddressItem | null | undefined): string {
+  if (!address) return '';
+  return [address.full_address, address.city, address.state]
+    .map(part => (part || '').trim())
+    .filter(Boolean)
+    .join(', ');
 }
 
 export default function Checkout({
@@ -21,14 +45,52 @@ export default function Checkout({
   deliveryFeeKobo,
   deliveryFeeNaira,
   customerDefaults,
+  savedAddresses = [],
+  defaultAddress = null,
   sessionId,
 }: CheckoutProps) {
+  const initialDefault = defaultAddress ?? savedAddresses.find(addr => addr.is_default) ?? savedAddresses[0] ?? null;
   const [cart, setCart] = useState<CartItem[]>([]);
   const [customerName, setCustomerName] = useState(customerDefaults.name);
   const [customerEmail, setCustomerEmail] = useState(customerDefaults.email);
-  const [customerPhone, setCustomerPhone] = useState(customerDefaults.phone);
+  const [customerPhone, setCustomerPhone] = useState(
+    initialDefault?.delivery_phone || customerDefaults.delivery_phone || customerDefaults.phone,
+  );
   const [fulfilmentType, setFulfilmentType] = useState<'collection' | 'delivery'>('collection');
-  const [deliveryAddress, setDeliveryAddress] = useState('');
+  const [selectedAddressId, setSelectedAddressId] = useState<string>(
+    initialDefault ? String(initialDefault.id) : 'custom',
+  );
+  const [deliveryAddress, setDeliveryAddress] = useState(
+    formatSavedAddressText(initialDefault) || customerDefaults.delivery_address || '',
+  );
+
+  const handleSelectFulfilment = (nextMethod: 'collection' | 'delivery') => {
+    setFulfilmentType(nextMethod);
+    if (nextMethod === 'delivery' && !deliveryAddress.trim()) {
+      const targetAddress = savedAddresses.find(addr => String(addr.id) === selectedAddressId) ?? initialDefault;
+      const prefilled = formatSavedAddressText(targetAddress) || customerDefaults.delivery_address || '';
+      if (prefilled) {
+        setDeliveryAddress(prefilled);
+      }
+      if (targetAddress?.delivery_phone && !customerPhone.trim()) {
+        setCustomerPhone(targetAddress.delivery_phone);
+      }
+    }
+  };
+
+  const handleSelectSavedAddress = (addressValue: string) => {
+    setSelectedAddressId(addressValue);
+    if (addressValue === 'custom') {
+      return;
+    }
+    const chosen = savedAddresses.find(addr => String(addr.id) === addressValue);
+    if (chosen) {
+      setDeliveryAddress(formatSavedAddressText(chosen));
+      if (chosen.delivery_phone) {
+        setCustomerPhone(chosen.delivery_phone);
+      }
+    }
+  };
   const [idempotencyKey, setIdempotencyKey] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -142,12 +204,12 @@ export default function Checkout({
             <p style={{ color: 'var(--color-muted)', fontSize: '14px', margin: '0 0 20px 0' }}>
               Please add equipment from our shop before checking out.
             </p>
-            <Link href="/shop" className="btn-primary">
+            <Link href="/shop" className="btn-primary" style={{ minHeight: 'var(--touch-target-min)', display: 'inline-flex', alignItems: 'center' }}>
               Browse Available Products
             </Link>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '32px' }}>
+          <form onSubmit={handleSubmit} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(320px, 100%), 1fr))', gap: '24px' }}>
             {/* Left Column: Customer & Fulfilment Inputs */}
             <div style={{ background: 'var(--color-surface)', padding: '24px', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)' }}>
               <h2 style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--color-navy)', margin: '0 0 16px 0' }}>
@@ -203,26 +265,26 @@ export default function Checkout({
                 2. Fulfilment Method
               </h2>
 
-              <div style={{ display: 'flex', gap: '16px', marginBottom: '16px' }}>
-                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '14px', fontWeight: 600 }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '16px', marginBottom: '16px' }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '14px', fontWeight: 600, minHeight: 'var(--touch-target-min)' }}>
                   <input
                     type="radio"
                     name="fulfilment_type"
                     value="collection"
                     checked={fulfilmentType === 'collection'}
-                    onChange={() => setFulfilmentType('collection')}
+                    onChange={() => handleSelectFulfilment('collection')}
                   />
                   <span>In-Store Collection — Kaduna (₦0)</span>
                 </label>
 
                 {deliveryAvailable ? (
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '14px', fontWeight: 600 }}>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '14px', fontWeight: 600, minHeight: 'var(--touch-target-min)' }}>
                     <input
                       type="radio"
                       name="fulfilment_type"
                       value="delivery"
                       checked={fulfilmentType === 'delivery'}
-                      onChange={() => setFulfilmentType('delivery')}
+                      onChange={() => handleSelectFulfilment('delivery')}
                     />
                     <span>Standard Delivery — Kaduna (₦{deliveryFeeNaira})</span>
                   </label>
@@ -235,6 +297,32 @@ export default function Checkout({
 
               {fulfilmentType === 'delivery' && (
                 <div style={{ marginBottom: '16px' }}>
+                  {savedAddresses.length > 0 && (
+                    <div style={{ marginBottom: '12px', padding: '12px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--color-border)', backgroundColor: 'var(--color-surface-alt)' }}>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
+                        <label htmlFor="saved-address-select" style={{ fontWeight: 700, fontSize: '13px', color: 'var(--color-navy)' }}>
+                          Saved Delivery Address
+                        </label>
+                        <Link href="/customer/addresses" style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-blue)', minHeight: 'var(--touch-target-min)', display: 'inline-flex', alignItems: 'center' }}>
+                          Manage Address Book
+                        </Link>
+                      </div>
+                      <select
+                        id="saved-address-select"
+                        value={selectedAddressId}
+                        onChange={e => handleSelectSavedAddress(e.target.value)}
+                        style={{ width: '100%', minHeight: 'var(--touch-target-min)', padding: '8px 12px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--color-border)', backgroundColor: 'var(--color-surface)' }}
+                      >
+                        {savedAddresses.map(addr => (
+                          <option key={addr.id} value={String(addr.id)}>
+                            {addr.label}{addr.is_default ? ' (Default)' : ''} — {addr.full_address}, {addr.city}
+                          </option>
+                        ))}
+                        <option value="custom">Enter a custom delivery address for this order</option>
+                      </select>
+                    </div>
+                  )}
+
                   <label htmlFor="delivery-address" style={{ display: 'block', fontWeight: 700, fontSize: '13px', marginBottom: '4px' }}>
                     Delivery Street Address in Kaduna State *
                   </label>
@@ -244,9 +332,12 @@ export default function Checkout({
                     placeholder="Enter street address, building, landmark..."
                     value={deliveryAddress}
                     onChange={e => setDeliveryAddress(e.target.value)}
-                    style={{ width: '100%', padding: '10px 12px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--color-border)' }}
+                    style={{ width: '100%', minHeight: '88px', padding: '10px 12px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--color-border)' }}
                     required={fulfilmentType === 'delivery'}
                   />
+                  <p style={{ margin: '6px 0 0 0', fontSize: '12px', color: 'var(--color-muted)' }}>
+                    You can edit the delivery street address or phone number for this order without affecting past orders or your saved address book.
+                  </p>
                 </div>
               )}
             </div>

@@ -21,8 +21,11 @@ class User extends Authenticatable
         'email',
         'password',
         'phone',
+        'whatsapp_phone',
         'role_id',
         'is_active',
+        'optional_order_updates_email',
+        'optional_service_updates_email',
         'deactivated_at',
         'remember_token',
     ];
@@ -38,6 +41,8 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_active' => 'boolean',
+            'optional_order_updates_email' => 'boolean',
+            'optional_service_updates_email' => 'boolean',
             'deactivated_at' => 'datetime',
         ];
     }
@@ -164,5 +169,17 @@ class User extends Authenticatable
     public function reviewedServicePaymentEvidence(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
         return $this->hasMany(ServicePaymentEvidence::class, 'reviewed_by_id');
+    }
+
+    public function addresses(): HasMany
+    {
+        return $this->hasMany(CustomerAddress::class)
+            ->orderByDesc('is_default')
+            ->orderByDesc('id');
+    }
+
+    public function emailChangeRequests(): HasMany
+    {
+        return $this->hasMany(EmailChangeRequest::class)->orderByDesc('id');
     }
 }

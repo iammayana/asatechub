@@ -279,22 +279,22 @@ export default function StorefrontLayout({ children }: StorefrontLayoutProps) {
               <button
                 type="button"
                 className="btn-secondary"
-                style={{ padding: '4px 10px', minHeight: '32px' }}
+                style={{ padding: '4px 12px', minHeight: 'var(--touch-target-min)' }}
                 onClick={() => setDrawerOpen(false)}
               >
-                ✕ Close
+                Close
               </button>
             </div>
 
             <div className="cart-drawer-body">
               {cart.length === 0 ? (
                 <div style={{ textAlign: 'center', padding: '40px 20px', color: 'var(--color-muted)' }}>
-                  <div style={{ fontSize: '3rem', marginBottom: '12px' }}>🛒</div>
                   <h3 style={{ margin: '0 0 8px 0', color: 'var(--color-ink)' }}>Your cart is empty</h3>
                   <p style={{ margin: '0 0 16px 0', fontSize: '14px' }}>Explore quality laptops, computers, and accessories.</p>
                   <Link
                     href="/shop"
                     className="btn-primary"
+                    style={{ minHeight: 'var(--touch-target-min)', display: 'inline-flex', alignItems: 'center' }}
                     onClick={() => setDrawerOpen(false)}
                   >
                     Start Shopping

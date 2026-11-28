@@ -94,11 +94,16 @@ export default function Orders({ orders }: Props) {
                         </svg>
                         <h3>No orders found</h3>
                         <p style={{ margin: '0 0 1rem 0', fontSize: '13px' }}>
-                            You have not placed any orders yet. Browse our verified products catalog.
+                            You have not placed any orders yet under this account. Browse our verified products catalog, or track a guest order using its ASH reference.
                         </p>
-                        <Link href="/shop" className="btn btn-primary" style={{ fontSize: '13px' }}>
-                            Start Shopping
-                        </Link>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', justifyContent: 'center' }}>
+                            <Link href="/shop" className="btn btn-primary" style={{ fontSize: '13px', minHeight: 'var(--touch-target-min)', display: 'inline-flex', alignItems: 'center' }}>
+                                Start Shopping
+                            </Link>
+                            <Link href="/orders/track" className="btn btn-outline" style={{ fontSize: '13px', minHeight: 'var(--touch-target-min)', display: 'inline-flex', alignItems: 'center' }}>
+                                Track by ASH Reference
+                            </Link>
+                        </div>
                     </div>
                 ) : (
                     <div>

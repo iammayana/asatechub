@@ -303,19 +303,21 @@ class CustomerPortalVisualAlignmentTest extends TestCase
         $this->assertStringContainsString('portal-cards-grid', $supportSource);
         $this->assertStringContainsString('Phase 5 Roadmap', $supportSource);
 
-        // Addresses view must describe previous delivery orders accurately, use responsive grid, and state Phase 5 roadmap
-        $this->assertStringContainsString('Delivery addresses submitted with your previous orders', $addressesSource);
-        $this->assertStringContainsString('Addresses are recorded when you place a delivery order', $addressesSource);
-        $this->assertStringContainsString('No delivery addresses have been recorded for your orders yet', $addressesSource);
-        $this->assertStringNotContainsString('completed orders', $addressesSource);
-        $this->assertStringNotContainsString('verified purchases', $addressesSource);
+        // Addresses view must describe delivery-only saved address book, responsive grid, and zero billing inputs
+        $this->assertStringContainsString('Saved Delivery Addresses', $addressesSource);
+        $this->assertStringContainsString('Save delivery addresses for faster checkout', $addressesSource);
+        $this->assertStringContainsString('no billing addresses are collected', $addressesSource);
         $this->assertStringContainsString('portal-cards-grid', $addressesSource);
-        $this->assertStringContainsString('Phase 5 Roadmap', $addressesSource);
-        $this->assertStringNotContainsString('<form', $addressesSource, 'Addresses view must not contain fake address creation form');
+        $this->assertStringContainsString('<form', $addressesSource, 'Stage 5.1 Addresses view must render address book form');
+        $this->assertStringNotContainsString('name="billing', strtolower($addressesSource));
 
-        // Profile view must be read-only and state transactional policy
-        $this->assertStringContainsString('Phase 5 Feature', $profileSource);
-        $this->assertStringNotContainsString('<input type="password"', $profileSource, 'Profile view must not render fake password form');
+        // Profile view must expose real server-backed profile & password forms and truthful non-misleading notification policy
+        $this->assertStringContainsString('/customer/profile', $profileSource);
+        $this->assertStringContainsString('/customer/profile/password', $profileSource);
+        $this->assertStringNotContainsString('/customer/profile/notifications', $profileSource);
+        $this->assertStringNotContainsString('pref-order-updates', $profileSource);
+        $this->assertStringContainsString('type="password"', $profileSource, 'Stage 5.1 Profile view must render password update form');
+        $this->assertStringContainsString('never suppresses payment, receipt, or expiry emails', $profileSource);
 
         // Zero Unicode emojis in these views
         $this->assertEquals(0, preg_match('/[\x{1F300}-\x{1F9FF}]/u', $supportSource));

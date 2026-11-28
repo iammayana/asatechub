@@ -14,10 +14,13 @@ use App\Http\Controllers\Admin\SalesDashboardController;
 use App\Http\Controllers\Admin\StaffManagementController;
 use App\Http\Controllers\Admin\StockAlertController;
 use App\Http\Controllers\Admin\StockCountController;
+use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\StaffInvitationAcceptanceController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\Customer\CustomerAccountController;
+use App\Http\Controllers\Customer\CustomerAddressController;
 use App\Http\Controllers\Customer\CustomerDashboardController;
 use App\Http\Controllers\OrderTrackingController;
 use App\Http\Controllers\Phase0Controller;
@@ -131,6 +134,16 @@ Route::middleware('guest')->group(function () {
     Route::post('/register', [RegisterController::class, 'store'])
         ->middleware('throttle:6,1')
         ->name('register.store');
+
+    // Stage 5.1 Guest Password Reset Routes
+    Route::get('/forgot-password', [PasswordResetController::class, 'showForgotForm'])->name('password.request');
+    Route::post('/forgot-password', [PasswordResetController::class, 'sendResetLink'])
+        ->middleware('throttle:5,1')
+        ->name('password.email');
+    Route::get('/reset-password/{token}', [PasswordResetController::class, 'showResetForm'])->name('password.reset');
+    Route::post('/reset-password', [PasswordResetController::class, 'reset'])
+        ->middleware('throttle:6,1')
+        ->name('password.update');
 });
 
 // Stage 0-C.3 Dual-Method Logout (GET confirmation view; POST actual session termination)
@@ -357,4 +370,18 @@ Route::middleware(['auth', 'role:customer'])->group(function () {
     Route::get('/customer/addresses', [CustomerDashboardController::class, 'addresses'])->name('customer.addresses');
     Route::get('/customer/support', [CustomerDashboardController::class, 'support'])->name('customer.support');
     Route::get('/customer/profile', [CustomerDashboardController::class, 'profile'])->name('customer.profile');
+
+    // Stage 5.1 Customer Account, Security & Email-Change Confirmation Routes
+    Route::patch('/customer/profile', [CustomerAccountController::class, 'updateProfile'])->name('customer.profile.update');
+    Route::patch('/customer/profile/password', [CustomerAccountController::class, 'updatePassword'])->name('customer.password.update');
+    Route::get('/customer/email-change/{token}', [CustomerAccountController::class, 'showEmailChangeConfirmation'])->name('customer.email-change.show');
+    Route::post('/customer/email-change/{token}', [CustomerAccountController::class, 'confirmEmailChange'])
+        ->middleware('throttle:10,1')
+        ->name('customer.email-change.confirm');
+
+    // Stage 5.1 Delivery-Only Address Book Routes
+    Route::post('/customer/addresses', [CustomerAddressController::class, 'store'])->name('customer.addresses.store');
+    Route::patch('/customer/addresses/{address}', [CustomerAddressController::class, 'update'])->name('customer.addresses.update');
+    Route::post('/customer/addresses/{address}/default', [CustomerAddressController::class, 'setDefault'])->name('customer.addresses.default');
+    Route::delete('/customer/addresses/{address}', [CustomerAddressController::class, 'destroy'])->name('customer.addresses.destroy');
 });

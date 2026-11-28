@@ -131,21 +131,21 @@ export default function Shop({ categories, products, filters }: ShopProps) {
         </div>
 
         {/* Filter & Search Bar */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '16px', marginBottom: '20px' }}>
-          <form onSubmit={handleSearchSubmit} style={{ display: 'flex', gap: '8px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(240px, 100%), 1fr))', gap: '16px', marginBottom: '20px' }}>
+          <form onSubmit={handleSearchSubmit} style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', minWidth: 0 }}>
             <input
               type="text"
               placeholder="Search by model, brand, or specs..."
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
-              style={{ minHeight: '44px', padding: '8px 14px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--color-border)', flexGrow: 1 }}
+              style={{ minHeight: 'var(--touch-target-min)', minWidth: 0, flexBasis: '160px', padding: '8px 14px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--color-border)', flexGrow: 1, boxSizing: 'border-box' }}
             />
-            <button type="submit" className="btn-primary" style={{ minHeight: '44px' }}>
+            <button type="submit" className="btn-primary" style={{ minHeight: 'var(--touch-target-min)' }}>
               Search
             </button>
           </form>
 
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '12px' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: '12px' }}>
             <label htmlFor="sort-select" style={{ fontSize: '13px', fontWeight: 700, margin: 0, whiteSpace: 'nowrap' }}>
               Sort By:
             </label>
@@ -153,7 +153,7 @@ export default function Shop({ categories, products, filters }: ShopProps) {
               id="sort-select"
               value={filters.sort || 'featured'}
               onChange={e => applyFilters(undefined, e.target.value, undefined)}
-              style={{ minHeight: '44px', padding: '8px 12px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--color-border)', width: 'auto', minWidth: '180px' }}
+              style={{ minHeight: 'var(--touch-target-min)', padding: '8px 12px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--color-border)', width: 'auto', minWidth: '160px', maxWidth: '100%' }}
             >
               <option value="featured">Featured / Default</option>
               <option value="price_low">Price: Low to High</option>
@@ -168,7 +168,7 @@ export default function Shop({ categories, products, filters }: ShopProps) {
           <button
             type="button"
             className={filters.category === null || filters.category === '' ? 'btn-primary' : 'btn-secondary'}
-            style={{ borderRadius: '999px', padding: '6px 14px', minHeight: '36px', fontSize: '13px' }}
+            style={{ borderRadius: '999px', padding: '6px 14px', minHeight: 'var(--touch-target-min)', fontSize: '13px' }}
             onClick={() => applyFilters(null, undefined, undefined)}
           >
             All Products
@@ -178,7 +178,7 @@ export default function Shop({ categories, products, filters }: ShopProps) {
               key={cat.id}
               type="button"
               className={filters.category === cat.slug ? 'btn-primary' : 'btn-secondary'}
-              style={{ borderRadius: '999px', padding: '6px 14px', minHeight: '36px', fontSize: '13px' }}
+              style={{ borderRadius: '999px', padding: '6px 14px', minHeight: 'var(--touch-target-min)', fontSize: '13px' }}
               onClick={() => applyFilters(cat.slug, undefined, undefined)}
             >
               {CATEGORY_ICONS[cat.slug] ?? '📦'} {cat.name}
@@ -188,24 +188,55 @@ export default function Shop({ categories, products, filters }: ShopProps) {
 
         {/* Products Grid */}
         {products.data.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '64px 20px', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', background: 'var(--color-surface)' }}>
-            <div style={{ fontSize: '3rem', marginBottom: '16px' }}>🔍</div>
-            <h2 style={{ fontSize: '1.25rem', color: 'var(--color-navy)', margin: '0 0 8px 0' }}>
-              No products found
+          <div style={{ textAlign: 'center', padding: '48px 20px', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)', background: 'var(--color-surface)', maxWidth: '100%', boxSizing: 'border-box' }}>
+            <h2 style={{ fontSize: '1.25rem', color: 'var(--color-navy)', margin: '0 0 8px 0', overflowWrap: 'anywhere' }}>
+              {filters.search
+                ? `No products found matching "${filters.search}"`
+                : 'No products found'}
             </h2>
-            <p style={{ color: 'var(--color-muted)', fontSize: '14px', margin: '0 0 20px 0' }}>
-              We couldn't find any products matching your current search or category filter.
+            <p style={{ color: 'var(--color-muted)', fontSize: '14px', margin: '0 0 20px 0', maxWidth: '520px', marginInline: 'auto' }}>
+              Check your spelling, try a broader keyword, or browse our main product categories below.
             </p>
-            <button
-              type="button"
-              className="btn-accent"
-              onClick={() => {
-                setSearchTerm('');
-                applyFilters(null, 'featured', '');
-              }}
-            >
-              Clear All Filters
-            </button>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', justifyContent: 'center', marginBottom: categories.length > 0 ? '20px' : '0' }}>
+              <button
+                type="button"
+                className="btn-accent"
+                style={{ minHeight: 'var(--touch-target-min)' }}
+                onClick={() => {
+                  setSearchTerm('');
+                  applyFilters(null, 'featured', '');
+                }}
+              >
+                Clear All Filters
+              </button>
+              <Link
+                href="/shop"
+                className="btn-outline"
+                style={{ minHeight: 'var(--touch-target-min)', display: 'inline-flex', alignItems: 'center', padding: '0 16px' }}
+              >
+                Browse Full Catalog
+              </Link>
+            </div>
+            {categories.length > 0 && (
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', justifyContent: 'center' }}>
+                {categories.map(cat => (
+                  <Link
+                    key={cat.id}
+                    href={`/shop?category=${encodeURIComponent(cat.slug)}`}
+                    className="btn-outline"
+                    style={{
+                      minHeight: 'var(--touch-target-min)',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      padding: '0 14px',
+                      fontSize: '13px',
+                    }}
+                  >
+                    {cat.name}
+                  </Link>
+                ))}
+              </div>
+            )}
           </div>
         ) : (
           <div>

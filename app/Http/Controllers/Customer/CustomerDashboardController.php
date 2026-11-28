@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Customer;
 
 use App\Http\Controllers\Controller;
+use App\Models\CustomerAddress;
+use App\Models\EmailChangeRequest;
 use App\Models\LaunchSetting;
 use App\Models\Order;
 use App\Models\ServiceJob;
@@ -177,12 +179,25 @@ class CustomerDashboardController extends Controller
     }
 
     /**
-     * Display the customer delivery addresses view.
-     * Reflects v1.0 per-order delivery address operational reality without fabricating address-book CRUD.
+     * Display the customer delivery addresses management view + read-only order history snapshot.
      */
     public function addresses(Request $request): Response
     {
         $user = $request->user();
+
+        $savedAddresses = $user->addresses()
+            ->get()
+            ->map(fn (CustomerAddress $addr) => [
+                'id' => $addr->id,
+                'label' => $addr->label,
+                'full_address' => $addr->full_address,
+                'delivery_phone' => $addr->delivery_phone,
+                'city' => $addr->city ?? '',
+                'state' => $addr->state ?? 'Kaduna State',
+                'is_default' => (bool) $addr->is_default,
+                'updated_at' => $addr->updated_at?->format('d M Y'),
+            ])
+            ->values();
 
         $recentAddresses = Order::where('user_id', $user->id)
             ->where('fulfilment_type', 'delivery')
@@ -201,6 +216,8 @@ class CustomerDashboardController extends Controller
             ]);
 
         return Inertia::render('Customer/Addresses', [
+            'saved_addresses' => $savedAddresses,
+            'default_phone' => $user->phone ?? '',
             'recent_addresses' => $recentAddresses,
         ]);
     }
@@ -243,12 +260,20 @@ class CustomerDashboardController extends Controller
     }
 
     /**
-     * Display customer profile, security, and notification policies view.
-     * Strictly read-only verified account presentation with zero fake forms.
+     * Display customer profile, security controls, pending email-change status, and notification preferences.
      */
     public function profile(Request $request): Response
     {
         $user = $request->user();
+
+        $pendingChange = EmailChangeRequest::where('user_id', $user->id)
+            ->whereNull('consumed_at')
+            ->whereNull('invalidated_at')
+            ->where('expires_at', '>', now())
+            ->orderByDesc('id')
+            ->first();
+
+        $whatsappConfigured = !empty(trim((string) LaunchSetting::get('business.whatsapp')));
 
         return Inertia::render('Customer/Profile', [
             'customer' => [
@@ -256,10 +281,21 @@ class CustomerDashboardController extends Controller
                 'name' => $user->name,
                 'email' => $user->email,
                 'phone' => $user->phone ?? '',
+                'whatsapp_phone' => $user->whatsapp_phone ?? '',
                 'is_verified' => $user->email_verified_at !== null,
                 'email_verified_at' => $user->email_verified_at?->format('d M Y, h:i A'),
                 'member_since' => $user->created_at?->format('F Y'),
                 'created_at_formatted' => $user->created_at?->format('d M Y'),
+            ],
+            'pending_email_change' => $pendingChange ? [
+                'new_email' => $pendingChange->new_email,
+                'expires_at' => $pendingChange->expires_at?->format('d M Y, h:i A'),
+            ] : null,
+            'channel_status' => [
+                'whatsapp_contact_configured' => $whatsappConfigured,
+                'optional_preference_controls_active' => false,
+                'outbound_whatsapp_ready' => false,
+                'marketing_enabled' => false,
             ],
         ]);
     }
