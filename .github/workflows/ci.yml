@@ -21,6 +21,7 @@ concurrency:
 jobs:
   php-tests:
     name: PHP 8.5 & PHPUnit (${{ matrix.engine.label }})
+    needs: frontend-build
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -244,9 +245,36 @@ jobs:
           DB_USERNAME: asatechub_ci
           DB_PASSWORD: asatechub_ci_ephemeral_pw
 
-      - name: Run migrations and PHPUnit suite
+      - name: Download compiled Vite bundle artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: vite-build-${{ github.sha }}
+          path: ci-artifacts
+
+      - name: Place and verify Vite build manifest in public/build
+        run: |
+          if [ -f ci-artifacts/SHA256SUMS.txt ]; then
+            (cd ci-artifacts && sha256sum -c SHA256SUMS.txt)
+          fi
+          rm -rf public/build
+          if [ -f ci-artifacts/build/manifest.json ]; then
+            cp -r ci-artifacts/build public/build
+          elif [ -f ci-artifacts/manifest.json ]; then
+            mkdir -p public/build
+            cp -r ci-artifacts/. public/build/
+          else
+            echo "Compiled Vite manifest.json not found in downloaded artifact." >&2
+            find ci-artifacts -maxdepth 3 >&2 || true
+            exit 1
+          fi
+          rm -rf ci-artifacts
+          test -f public/build/manifest.json && test -r public/build/manifest.json
+          echo "Verified readable Vite manifest at public/build/manifest.json"
+
+      - name: Run migrations, seed testing data, and run PHPUnit suite
         run: |
           php artisan migrate --env=testing --force
+          php artisan db:seed --env=testing --force
           php artisan test --no-ansi
         env:
           APP_ENV: testing
