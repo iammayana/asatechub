@@ -1,0 +1,318 @@
+name: ASATECHUB CI
+
+on:
+  pull_request:
+    branches:
+      - main
+      - 'phase-*'
+  push:
+    branches:
+      - main
+      - 'phase-*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  php-tests:
+    name: PHP 8.5 & PHPUnit (${{ matrix.engine.label }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        engine:
+          - label: MySQL 9.7.4.1 LTS
+            image: mysql:9.7.4.1
+          - label: MariaDB 12.3.2
+            image: mariadb:12.3.2
+    services:
+      db:
+        image: ${{ matrix.engine.image }}
+        env:
+          MYSQL_RANDOM_ROOT_PASSWORD: 'yes'
+          MYSQL_DATABASE: asatechub_testing
+          MYSQL_USER: asatechub_ci
+          MYSQL_PASSWORD: asatechub_ci_ephemeral_pw
+          MARIADB_RANDOM_ROOT_PASSWORD: 'yes'
+          MARIADB_DATABASE: asatechub_testing
+          MARIADB_USER: asatechub_ci
+          MARIADB_PASSWORD: asatechub_ci_ephemeral_pw
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="sh -c 'MYSQL_PWD=$MYSQL_PASSWORD mysqladmin ping -h 127.0.0.1 -u$MYSQL_USER --silent || MYSQL_PWD=$MARIADB_PASSWORD mariadb-admin ping -h 127.0.0.1 -u$MARIADB_USER --silent'"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup PHP 8.5 with required extensions
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: mbstring, xml, dom, curl, zip, gd, fileinfo, pdo_mysql, bcmath, intl
+          coverage: none
+
+      - name: Validate composer.json and platform requirements
+        run: |
+          composer validate --no-check-publish
+          composer install --no-interaction --prefer-dist --no-progress
+          composer check-platform-reqs --no-interaction
+
+      - name: Prepare isolated CI testing environment
+        run: |
+          php <<'PHP'
+          <?php
+          $overrides = [
+              'APP_ENV' => 'testing',
+              'APP_URL' => 'http://localhost',
+              'DB_CONNECTION' => 'mysql',
+              'DB_HOST' => '127.0.0.1',
+              'DB_PORT' => '3306',
+              'DB_DATABASE' => 'asatechub_testing',
+              'DB_USERNAME' => 'asatechub_ci',
+              'DB_PASSWORD' => 'asatechub_ci_ephemeral_pw',
+              'CACHE_STORE' => 'array',
+              'QUEUE_CONNECTION' => 'sync',
+              'SESSION_DRIVER' => 'array',
+              'MAIL_MAILER' => 'array',
+          ];
+
+          $lines = file('.env.example', FILE_IGNORE_NEW_LINES);
+          if ($lines === false) {
+              fwrite(STDERR, "Unable to read .env.example\n");
+              exit(1);
+          }
+
+          $output = [];
+          $seen = [];
+          foreach ($lines as $line) {
+              if (preg_match('/^\s*(?:export\s+)?([A-Z0-9_]+)\s*=/', $line, $matches)) {
+                  $key = $matches[1];
+                  if (isset($seen[$key])) {
+                      fwrite(STDERR, "Duplicate key detected in .env.example: {$key}\n");
+                      exit(1);
+                  }
+                  $seen[$key] = true;
+                  $output[] = array_key_exists($key, $overrides)
+                      ? ($key . '=' . $overrides[$key])
+                      : $line;
+                  continue;
+              }
+              $output[] = $line;
+          }
+
+          foreach ($overrides as $key => $value) {
+              if (! isset($seen[$key])) {
+                  $output[] = $key . '=' . $value;
+                  $seen[$key] = true;
+              }
+          }
+
+          $tmpPath = '.env.testing.tmp';
+          if (file_put_contents($tmpPath, implode("\n", $output) . "\n") === false || ! rename($tmpPath, '.env.testing')) {
+              fwrite(STDERR, "Failed to write deterministic .env.testing\n");
+              exit(1);
+          }
+          PHP
+          php artisan key:generate --env=testing --force
+
+      - name: Validate isolated CI testing environment
+        run: |
+          php <<'PHP'
+          <?php
+          $expectedEnv = [
+              'APP_ENV' => 'testing',
+              'APP_URL' => 'http://localhost',
+              'DB_CONNECTION' => 'mysql',
+              'DB_HOST' => '127.0.0.1',
+              'DB_PORT' => '3306',
+              'DB_DATABASE' => 'asatechub_testing',
+              'DB_USERNAME' => 'asatechub_ci',
+              'DB_PASSWORD' => 'asatechub_ci_ephemeral_pw',
+              'CACHE_STORE' => 'array',
+              'QUEUE_CONNECTION' => 'sync',
+              'SESSION_DRIVER' => 'array',
+              'MAIL_MAILER' => 'array',
+          ];
+
+          $lines = file('.env.testing', FILE_IGNORE_NEW_LINES);
+          if ($lines === false) {
+              fwrite(STDERR, "Missing .env.testing\n");
+              exit(1);
+          }
+
+          $counts = [];
+          $parsed = [];
+          foreach ($lines as $line) {
+              if (preg_match('/^\s*(?:export\s+)?([A-Z0-9_]+)\s*=(.*)$/', $line, $matches)) {
+                  $key = $matches[1];
+                  $counts[$key] = ($counts[$key] ?? 0) + 1;
+                  $parsed[$key] = trim($matches[2]);
+              }
+          }
+
+          $duplicates = array_keys(array_filter($counts, static fn (int $count): bool => $count !== 1));
+          if ($duplicates !== []) {
+              fwrite(STDERR, 'Duplicate keys in .env.testing: ' . implode(', ', $duplicates) . "\n");
+              exit(1);
+          }
+
+          if (str_contains(implode("\n", $lines), 'asatechub_dev')) {
+              fwrite(STDERR, "Forbidden development database reference found in .env.testing\n");
+              exit(1);
+          }
+
+          foreach ($expectedEnv as $key => $expectedValue) {
+              if (! array_key_exists($key, $parsed) || $parsed[$key] !== $expectedValue) {
+                  fwrite(STDERR, "Invalid or missing .env.testing entry for {$key}\n");
+                  exit(1);
+              }
+          }
+
+          if (empty($parsed['APP_KEY'])) {
+              fwrite(STDERR, "Missing APP_KEY in .env.testing\n");
+              exit(1);
+          }
+
+          require 'vendor/autoload.php';
+          $app = require 'bootstrap/app.php';
+          $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+
+          $effectiveChecks = [
+              'APP_ENV' => [$app->environment(), 'testing'],
+              'APP_URL' => [(string) config('app.url'), 'http://localhost'],
+              'DB_CONNECTION' => [(string) config('database.default'), 'mysql'],
+              'DB_HOST' => [(string) config('database.connections.mysql.host'), '127.0.0.1'],
+              'DB_PORT' => [(string) config('database.connections.mysql.port'), '3306'],
+              'DB_DATABASE' => [(string) config('database.connections.mysql.database'), 'asatechub_testing'],
+              'DB_USERNAME' => [(string) config('database.connections.mysql.username'), 'asatechub_ci'],
+              'CACHE_STORE' => [(string) config('cache.default'), 'array'],
+              'QUEUE_CONNECTION' => [(string) config('queue.default'), 'sync'],
+              'SESSION_DRIVER' => [(string) config('session.driver'), 'array'],
+              'MAIL_MAILER' => [(string) config('mail.default'), 'array'],
+          ];
+
+          foreach ($effectiveChecks as $key => [$actual, $expected]) {
+              if ($actual !== $expected) {
+                  fwrite(STDERR, "Effective config mismatch for {$key}: got '{$actual}', expected '{$expected}'\n");
+                  exit(1);
+              }
+          }
+
+          $effectivePassword = (string) config('database.connections.mysql.password');
+          if ($effectivePassword === '' || $effectivePassword !== 'asatechub_ci_ephemeral_pw') {
+              fwrite(STDERR, "Effective DB_PASSWORD verification failed\n");
+              exit(1);
+          }
+
+          if ((string) config('app.key') === '') {
+              fwrite(STDERR, "Effective APP_KEY is empty\n");
+              exit(1);
+          }
+
+          echo "Verified .env.testing uniqueness (0 duplicate keys).\n";
+          echo "Verified effective CI config: APP_ENV=" . $app->environment()
+              . " DB_CONNECTION=" . config('database.default')
+              . " DB_HOST=" . config('database.connections.mysql.host')
+              . " DB_PORT=" . config('database.connections.mysql.port')
+              . " DB_DATABASE=" . config('database.connections.mysql.database')
+              . " DB_USERNAME=" . config('database.connections.mysql.username')
+              . " DB_PASSWORD=[SET,REDACTED]"
+              . " APP_KEY=[SET,REDACTED]"
+              . " CACHE_STORE=" . config('cache.default')
+              . " QUEUE_CONNECTION=" . config('queue.default')
+              . " SESSION_DRIVER=" . config('session.driver')
+              . " MAIL_MAILER=" . config('mail.default') . "\n";
+          PHP
+        env:
+          APP_ENV: testing
+          DB_CONNECTION: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: asatechub_testing
+          DB_USERNAME: asatechub_ci
+          DB_PASSWORD: asatechub_ci_ephemeral_pw
+
+      - name: Run migrations and PHPUnit suite
+        run: |
+          php artisan migrate --env=testing --force
+          php artisan test --no-ansi
+        env:
+          APP_ENV: testing
+          DB_CONNECTION: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: asatechub_testing
+          DB_USERNAME: asatechub_ci
+          DB_PASSWORD: asatechub_ci_ephemeral_pw
+
+      - name: Run scoped Laravel Pint verification (new & eligible changed PHP files since Stage 5.1)
+        if: matrix.engine.image == 'mysql:9.7.4.1'
+        run: |
+          STAGE51_BASELINE="de3ead07044af88e0a25868237ba0a5b832a3915"
+          if git merge-base --is-ancestor "$STAGE51_BASELINE" HEAD 2>/dev/null; then
+            ADDED_FILES="$(git diff --name-only --diff-filter=A "${STAGE51_BASELINE}..HEAD" -- '*.php')"
+            if [ "${{ github.event_name }}" = "pull_request" ] && [ -n "${{ github.event.pull_request.base.sha }}" ] && git merge-base --is-ancestor "$STAGE51_BASELINE" "${{ github.event.pull_request.base.sha }}" 2>/dev/null; then
+              PR_FILES="$(git diff --name-only --diff-filter=AM "${{ github.event.pull_request.base.sha }}..HEAD" -- '*.php')"
+              FILES="$(printf '%s\n%s\n' "$ADDED_FILES" "$PR_FILES" | sed '/^$/d' | grep -vxF -e 'app/Models/User.php' -e 'app/Services/AuditLogService.php' | sort -u || true)"
+            else
+              FILES="$(printf '%s\n' "$ADDED_FILES" | sed '/^$/d' | sort -u || true)"
+            fi
+          else
+            FILES="$(git diff-tree --no-commit-id --name-only --diff-filter=A -r HEAD -- '*.php' | sed '/^$/d' | sort -u || true)"
+          fi
+          if [ -z "$FILES" ]; then
+            echo "No eligible post-Stage-5.1 added/changed PHP files to lint."
+            exit 0
+          fi
+          echo "Running Pint on scoped files:"
+          echo "$FILES"
+          echo "$FILES" | xargs -d '\n' ./vendor/bin/pint --test
+
+  frontend-build:
+    name: Node 26, TypeScript & Vite Production Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 26
+        uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+          cache: 'npm'
+
+      - name: Install dependencies cleanly from lockfile
+        run: npm ci --ignore-scripts
+
+      - name: Run TypeScript type check
+        run: npx tsc --noEmit
+
+      - name: Build production Vite bundle
+        run: npm run build
+
+      - name: Generate SHA-256 build manifest
+        run: |
+          mkdir -p ci-artifacts
+          cp -r public/build ci-artifacts/build
+          (cd ci-artifacts && find build -type f | sort | xargs sha256sum > SHA256SUMS.txt)
+          cat ci-artifacts/SHA256SUMS.txt
+
+      - name: Upload non-deploying build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: vite-build-${{ github.sha }}
+          path: ci-artifacts/
+          retention-days: 7

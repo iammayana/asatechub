@@ -10,3 +10,4 @@ Artisan::command('inspire', function () {
 
 Schedule::command('orders:expire-unpaid')->everyMinute();
 Schedule::command('orders:recover-notifications')->everyFiveMinutes();
+Schedule::command('banners:deactivate-expired')->everyFiveMinutes();

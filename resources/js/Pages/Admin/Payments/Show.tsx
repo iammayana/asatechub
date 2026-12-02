@@ -114,7 +114,7 @@ export default function Show({ order, evidence, evidenceHistory, verificationHis
   const isRejected = order.evidence_review_status === 'rejected';
 
   return (
-    <AdminLayout activeHref="/admin/payment-verification">
+    <AdminLayout>
       <Head title={`Review Payment ${order.reference} — ASATECHUB Admin`} />
 
       <div className="admin-page-container">

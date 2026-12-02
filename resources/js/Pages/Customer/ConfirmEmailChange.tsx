@@ -19,7 +19,7 @@ export default function ConfirmEmailChange({
     pending_new_email,
     expires_at,
 }: Props) {
-    const { post, processing, errors } = useForm({});
+    const { post, processing, errors } = useForm<{ token?: string }>({});
 
     const handleConfirm = (e: React.FormEvent) => {
         e.preventDefault();

@@ -41,7 +41,7 @@ export default function BankSettings({ settings, changeoverStatus }: BankSetting
   const isBlocked = changeoverStatus.is_blocked && !isInitialSetup;
 
   return (
-    <AdminLayout activeHref="/admin/settings/bank">
+    <AdminLayout>
       <Head title="Receiving Bank Settings — ASATECHUB Admin" />
 
       <div className="admin-page-container">

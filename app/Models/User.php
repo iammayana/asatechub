@@ -182,4 +182,9 @@ class User extends Authenticatable
     {
         return $this->hasMany(EmailChangeRequest::class)->orderByDesc('id');
     }
+
+    public function testimonials(): HasMany
+    {
+        return $this->hasMany(Testimonial::class)->orderByDesc('id');
+    }
 }

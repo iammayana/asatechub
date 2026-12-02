@@ -72,7 +72,7 @@ export default function Index({ orders, filters, counts }: IndexProps) {
   };
 
   return (
-    <AdminLayout activeHref="/admin/payment-verification">
+    <AdminLayout>
       <Head title="Order Payment Verification — ASATECHUB Admin" />
 
       <div className="admin-page-container">
